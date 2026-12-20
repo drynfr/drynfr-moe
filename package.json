@@ -1,0 +1,21 @@
+{
+  "name": "moe-drynfr",
+  "type": "module",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "pages:dev": "npx wrangler pages dev dist",
+    "db:migrate:local": "npx wrangler d1 execute MOE_DB --local --file=migrations/0001_guestbook.sql",
+    "db:migrate:remote": "npx wrangler d1 execute MOE_DB --remote --file=migrations/0001_guestbook.sql",
+    "kv:media": "node scripts/kv-admin.mjs media",
+    "kv:favorites": "node scripts/kv-admin.mjs favorites",
+    "kv:badges": "node scripts/kv-admin.mjs badges",
+    "kv:seed:local": "node scripts/kv-admin.mjs seed-local"
+  },
+  "dependencies": {
+    "astro": "^5.7.10"
+  }
+}

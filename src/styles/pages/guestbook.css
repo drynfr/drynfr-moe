@@ -1,0 +1,167 @@
+/* ==========================================================================
+   Page-Scoped CSS: Guestbook (/guestbook)
+   ========================================================================== */
+
+.guestbook-layout {
+  display: grid;
+  grid-template-columns: 440px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.gb-form-card {
+  position: sticky;
+  top: calc(var(--nav-height) + 20px);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px;
+}
+
+.gb-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.65rem;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.gb-desc {
+  margin: -6px 0 0;
+  font-size: 0.88rem;
+  color: var(--text-secondary);
+}
+
+.gb-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.gb-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.gb-label {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: #d4d4d8;
+}
+
+.gb-input-wrap {
+  --sk-input-width: 100%;
+  width: 100%;
+}
+
+.gb-input-wrap sakuga-input {
+  width: 100%;
+  display: block;
+}
+
+.gb-checkbox-row {
+  padding-top: 4px;
+}
+
+.gb-actions {
+  display: flex;
+  align-items: center;
+  padding-top: 4px;
+}
+
+/* Message Wall */
+.gb-wall {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.gb-wall-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.gb-wall-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+.gb-wall-count {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+.gb-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.gb-entry {
+  padding: 16px 18px;
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.gb-entry-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.gb-entry-name {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.96rem;
+  color: var(--text-primary);
+}
+
+.gb-entry-time {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+.gb-entry-msg {
+  margin: 0;
+  font-size: 0.9rem;
+  color: #d4d4d8;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+/* Fixed Toast Banner (<sakuga-toast>) */
+.gb-toast-anchor {
+  position: fixed;
+  right: 24px;
+  bottom: 92px;
+  z-index: 80;
+}
+
+@media (max-width: 960px) {
+  .guestbook-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .gb-form-card {
+    position: static;
+    padding: 18px;
+  }
+
+  .gb-toast-anchor {
+    right: 14px;
+    bottom: 132px;
+  }
+}

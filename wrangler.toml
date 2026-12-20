@@ -1,0 +1,29 @@
+# Cloudflare Pages + Pages Functions Configuration — drynfr moe (moe.drynfr.my.id)
+# Local dev: npm run build ; npx wrangler pages dev dist
+
+name = "moe-drynfr"
+pages_build_output_dir = "dist"
+compatibility_date = "2025-03-01"
+
+[vars]
+ALLOWED_ORIGIN = "https://moe.drynfr.my.id"
+NOTIFY_TO_EMAIL = "dary@drynfr.my.id"
+RESEND_FROM_EMAIL = "drynfr moe Guestbook <noreply@drynfr.my.id>"
+TURNSTILE_SITE_KEY = ""
+
+# Dynamic Config, Caching & Per-IP Rate Limit Store
+# Create in production: npx wrangler kv namespace create MOE_KV
+[[kv_namespaces]]
+binding = "MOE_KV"
+id = "00000000000000000000000000000000"
+
+# Persistent Guestbook SQLite Database (Race-Condition Safe)
+# Create in production: npx wrangler d1 create moe-drynfr-db
+# Apply migrations:
+#   Local:  npx wrangler d1 migrations apply MOE_DB --local
+#   Remote: npx wrangler d1 migrations apply MOE_DB --remote
+[[d1_databases]]
+binding = "MOE_DB"
+database_name = "moe-drynfr-db"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"

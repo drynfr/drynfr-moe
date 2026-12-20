@@ -1,0 +1,11 @@
+# Copy to .dev.vars for local testing with `npx wrangler pages dev dist`
+# In production, set via:
+#   npx wrangler pages secret put RESEND_API_KEY --project-name moe-drynfr
+#   npx wrangler pages secret put TURNSTILE_SECRET_KEY --project-name moe-drynfr
+
+RESEND_API_KEY=re_xxxxxxxxx
+# Optional: enable Cloudflare Turnstile enforcement when both site key & secret key are set
+TURNSTILE_SITE_KEY=
+TURNSTILE_SECRET_KEY=
+# Optional salt for hashing visitor IPs in D1 / KV rate-limit keys
+IP_HASH_SALT=change-me-random-32-char-secret

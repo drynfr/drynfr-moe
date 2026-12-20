@@ -1,0 +1,412 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { ANILIST_USER, ANILIST_USER_ID, FALLBACK_ACTIVITIES, FALLBACK_STATS } from '../data/mockData';
+---
+
+<BaseLayout title="drynfr moe — Home" activeNav="Home" pageClass="page-home">
+
+  <div class="container">
+    <div class="home-grid">
+      <!-- Left Sticky Identity Sidebar -->
+      <aside class="home-sidebar">
+        <section class="bento-card profile-card" aria-label="Profile">
+          <img
+            src="/images/kyaru-banner.jpg"
+            alt="Kyaru profile banner"
+            class="profile-banner"
+            width="420"
+            height="144"
+          />
+          <div class="profile-body">
+            <div class="profile-head">
+              <img
+                src="/images/kyaru-avatar.png"
+                alt="Drynfr avatar"
+                class="profile-avatar"
+                width="62"
+                height="62"
+              />
+              <div>
+                <h1 class="profile-name">Drynfr</h1>
+                <p class="profile-meta" data-i18n="home.meta">he/him, INFP, Indonesia</p>
+              </div>
+            </div>
+
+            <p class="profile-bio" data-i18n="home.bio">
+              You can call me Dary!! I'm a 21-year-old guy who's been hanging out on AniList since April 21st, 2021. I enjoy listening to music, especially J-pop. So yeah, enjoy your stay~
+            </p>
+
+            <blockquote class="profile-note" data-i18n="home.note">
+              Not a native English speaker, so you might catch me saying something weird, it's totally fine to point it out to me!
+            </blockquote>
+
+            <div class="social-row">
+              <a class="pill-tag" href="https://twitter.com/AnilistDrynfr/" target="_blank" rel="noopener noreferrer">X</a>
+              <a class="pill-tag" href="https://www.last.fm/user/Drynfr" target="_blank" rel="noopener noreferrer">Last.fm</a>
+              <a class="pill-tag" href="https://open.spotify.com/user/31sk72odyqbykrogjx266soyotuq?si=bd50264f0d0045ab" target="_blank" rel="noopener noreferrer">Spotify</a>
+              <a class="pill-tag" href="https://discordid.netlify.app/?id=557041748258324515" target="_blank" rel="noopener noreferrer">Discord</a>
+              <a class="pill-tag" href="https://anilist.co/user/drynfr" target="_blank" rel="noopener noreferrer">AniList</a>
+              <a class="pill-tag" href="https://bsky.app/profile/drynfr.my.id" target="_blank" rel="noopener noreferrer">Bluesky</a>
+            </div>
+          </div>
+        </section>
+
+        <!-- Currently Playing -->
+        <section class="bento-card" aria-label="Currently playing">
+          <h2 class="section-heading" data-i18n="home.playing.title">Currently playing</h2>
+          <div class="playing-head">
+            <div>
+              <h3 class="playing-game">Arknights: Endfield</h3>
+              <p class="playing-uid" data-i18n="home.playing.server">Asia · UID 4444713262</p>
+            </div>
+            <span class="playing-lv">Lv. 60</span>
+          </div>
+        </section>
+
+        <!-- Badges + Guestbook CTA -->
+        <section class="bento-card" aria-label="Badges and guestbook">
+          <h2 class="section-heading" data-i18n="home.badges.title">Badges</h2>
+          <div id="badges-row" class="badges-row">
+            <a class="badge-tile" href="https://anilist.co/activity/360585462" target="_blank" rel="noopener noreferrer">
+              <img src="https://i.postimg.cc/bwVj7PXN/newfriends-badge.png" alt="New Friends badge" loading="lazy" />
+              <span>New Friends</span>
+            </a>
+            <a class="badge-tile" href="https://anilist.co/activity/360585462" target="_blank" rel="noopener noreferrer">
+              <img src="https://i.postimg.cc/G2kVmwfD/intimatefriends-badge.png" alt="Intimate Friends badge" loading="lazy" />
+              <span>Intimate Friends</span>
+            </a>
+            <a class="badge-tile" href="https://anilist.co/activity/360585462" target="_blank" rel="noopener noreferrer">
+              <img src="https://i.postimg.cc/yNTpMX3h/bestfriends-badge.png" alt="Best Friends badge" loading="lazy" />
+              <span>Best Friends</span>
+            </a>
+          </div>
+
+          <a href="/guestbook" class="guestbook-cta" data-nav-link>
+            <div>
+              <strong data-i18n="home.guestbook.title">Guestbook</strong>
+              <small data-i18n="home.guestbook.desc">Say hi or recommend an anime or song.</small>
+            </div>
+            <span class="guestbook-cta-pill" data-i18n="home.guestbook.cta">Sign</span>
+          </a>
+        </section>
+      </aside>
+
+      <!-- Right Activity Stack -->
+      <div class="home-main">
+        <!-- Featured Dynamic YouTube Media Card -->
+        <section id="home-media-card" class="bento-card media-card" aria-label="Now listening">
+          <div class="card-header-row">
+            <h2 class="section-heading" data-i18n="home.media.title">Now listening</h2>
+            <span id="home-media-mode" class="media-mode-pill" data-i18n="home.media.modeMv">MV mode</span>
+          </div>
+          <div class="yt-stage" id="home-yt-slot"></div>
+          <div class="audio-only-banner" data-i18n="home.media.playHint">
+            Click play to start audio
+          </div>
+        </section>
+
+        <!-- AniList Snapshot -->
+        <section class="bento-card" aria-label="AniList statistics">
+          <div class="card-header-row">
+            <h2 class="section-heading" data-i18n="home.anilist.title">AniList</h2>
+            <a href="/anime" class="inline-link" data-nav-link data-i18n="home.anilist.link">Open Anime</a>
+          </div>
+          <div class="stats-grid">
+            <div class="stat-tile">
+              <span id="stat-anime" class="stat-value">{FALLBACK_STATS.count}</span>
+              <span class="stat-label" data-i18n="home.anilist.anime">Anime</span>
+            </div>
+            <div class="stat-tile">
+              <span id="stat-episodes" class="stat-value">{FALLBACK_STATS.episodesWatched.toLocaleString()}</span>
+              <span class="stat-label" data-i18n="home.anilist.episodes">Episodes</span>
+            </div>
+            <div class="stat-tile">
+              <span id="stat-mean" class="stat-value">{(FALLBACK_STATS.meanScore / 10).toFixed(1)}</span>
+              <span class="stat-label" data-i18n="home.anilist.mean">Mean score</span>
+            </div>
+            <div class="stat-tile">
+              <span id="stat-watching" class="stat-value">{FALLBACK_STATS.watchingCount}</span>
+              <span class="stat-label" data-i18n="home.anilist.watching">Now watching</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Bottom 2-Column Split: Newest AniList Activity (5 List Items) + Rating System -->
+        <div class="home-bottom-split">
+          <section class="bento-card" aria-label="Newest AniList activity">
+            <div class="card-header-row">
+              <h2 class="section-heading" data-i18n="home.activity.title">Newest Activity</h2>
+              <a
+                class="inline-link"
+                href="https://anilist.co/user/drynfr"
+                target="_blank"
+                rel="noopener noreferrer"
+                data-i18n="home.activity.link"
+              >
+                @drynfr
+              </a>
+            </div>
+            <div id="activity-list" class="activity-list"></div>
+          </section>
+
+          <section class="bento-card" aria-label="Rating system">
+            <h2 class="section-heading" data-i18n="home.rating.title">Rating system</h2>
+            <p class="rating-sub" data-i18n="home.rating.subtitle">Based on personal enjoyment.</p>
+
+            <ul class="rating-list">
+              <li class="rating-item">
+                <span class="rating-score is-top">10</span>
+                <div class="rating-copy">
+                  <strong data-i18n="home.rating.r10.t">Personal Masterpiece</strong>
+                  <span data-i18n="home.rating.r10.d">Genuinely stays with me and matters more than flaws.</span>
+                </div>
+              </li>
+              <li class="rating-item">
+                <span class="rating-score">9</span>
+                <div class="rating-copy">
+                  <strong data-i18n="home.rating.r9.t">Amazing</strong>
+                  <span data-i18n="home.rating.r9.d">Emotionally impactful with a lasting impression.</span>
+                </div>
+              </li>
+              <li class="rating-item">
+                <span class="rating-score">8</span>
+                <div class="rating-copy">
+                  <strong data-i18n="home.rating.r8.t">Good</strong>
+                  <span data-i18n="home.rating.r8.d">Well-crafted and memorable.</span>
+                </div>
+              </li>
+              <li class="rating-item">
+                <span class="rating-score">7</span>
+                <div class="rating-copy">
+                  <strong data-i18n="home.rating.r7.t">Enjoyable</strong>
+                  <span data-i18n="home.rating.r7.d">Fun and worth the time despite flaws.</span>
+                </div>
+              </li>
+              <li class="rating-item">
+                <span class="rating-score">6</span>
+                <div class="rating-copy">
+                  <strong data-i18n="home.rating.r6.t">Hmm..</strong>
+                  <span data-i18n="home.rating.r6.d">Mixed experience, good moments but inconsistent.</span>
+                </div>
+              </li>
+              <li class="rating-item">
+                <span class="rating-score">1–5</span>
+                <div class="rating-copy">
+                  <strong data-i18n="home.rating.r15.t">Nope</strong>
+                  <span data-i18n="home.rating.r15.d">Something feels missing or doesn't connect.</span>
+                </div>
+              </li>
+            </ul>
+
+            <p class="rating-note" data-i18n="home.rating.note">
+              If I read the manga, my anime score reflects how well it was adapted, while my manga score reflects the original story.
+            </p>
+          </section>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Fetch lightweight AniList stats + 5 Newest List Activities (20-min localStorage cache) -->
+  <script is:inline define:vars={{ ANILIST_USER, ANILIST_USER_ID, FALLBACK_ACTIVITIES }}>
+    (() => {
+      const CACHE_KEY = 'moe_home_anilist_v2';
+      const TTL_MS = 15 * 60 * 1000;
+      let latestActivities = [...FALLBACK_ACTIVITIES];
+
+      function esc(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function relativeTime(unixSec) {
+        const diff = Math.max(0, Math.floor(Date.now() / 1000) - Number(unixSec || 0));
+        const isId = document.documentElement.lang === 'id';
+        if (diff < 60) return isId ? 'Baru saja' : 'Just now';
+        if (diff < 3600) {
+          const m = Math.floor(diff / 60);
+          return isId ? `${m} menit lalu` : `${m}m ago`;
+        }
+        if (diff < 86400) {
+          const h = Math.floor(diff / 3600);
+          return isId ? `${h} jam lalu` : `${h}h ago`;
+        }
+        const d = Math.floor(diff / 86400);
+        return isId ? `${d} hari lalu` : `${d}d ago`;
+      }
+
+      function formatStatus(status, progress) {
+        const clean = String(status || '').trim();
+        const cap = clean ? clean.charAt(0).toUpperCase() + clean.slice(1) : 'Updated';
+        return progress ? `${cap} ${progress} of` : cap;
+      }
+
+      function renderActivities(items) {
+        const box = document.getElementById('activity-list');
+        if (!box) return;
+        latestActivities = items && items.length ? items.slice(0, 5) : FALLBACK_ACTIVITIES;
+
+        box.innerHTML = latestActivities
+          .map(
+            (a) => `
+          <a class="activity-item" href="${esc(a.siteUrl)}" target="_blank" rel="noopener noreferrer">
+            ${
+              a.cover
+                ? `<img class="activity-cover" src="${esc(a.cover)}" alt="${esc(a.title)}" loading="lazy" />`
+                : `<div class="activity-cover"></div>`
+            }
+            <div class="activity-body">
+              <p class="activity-text">
+                ${esc(formatStatus(a.status, a.progress))} <span class="activity-title">${esc(a.title)}</span>
+              </p>
+              <span class="activity-time">${esc(relativeTime(a.createdAt))}</span>
+            </div>
+          </a>`
+          )
+          .join('');
+      }
+
+      function applyStats(s) {
+        if (!s) return;
+        const set = (id, val) => {
+          const el = document.getElementById(id);
+          if (el && val !== undefined && val !== null) el.textContent = String(val);
+        };
+        set('stat-anime', s.count);
+        set('stat-episodes', Number(s.episodesWatched || 0).toLocaleString());
+        set('stat-mean', (Number(s.meanScore || 0) / 10).toFixed(1));
+        if (typeof s.watchingCount === 'number') set('stat-watching', s.watchingCount);
+      }
+
+      async function loadHomeAniList() {
+        renderActivities(latestActivities);
+
+        try {
+          const cached = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
+          if (cached && Date.now() - cached.ts < TTL_MS && cached.data) {
+            applyStats(cached.data.stats);
+            renderActivities(cached.data.activities);
+            return;
+          }
+        } catch (_) {}
+
+        try {
+          const proxyRes = await fetch('/api/anilist?scope=home');
+          if (proxyRes.ok && proxyRes.headers.get('content-type')?.includes('application/json')) {
+            const payload = await proxyRes.json();
+            if (payload?.stats || payload?.activities) {
+              localStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), data: payload }));
+              applyStats(payload.stats);
+              renderActivities(payload.activities);
+              return;
+            }
+          }
+        } catch (_) {}
+
+        try {
+          const res = await fetch('https://graphql.anilist.co', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify({
+              query: `query ($name: String, $userId: Int) {
+                User(name: $name) {
+                  statistics {
+                    anime {
+                      count
+                      episodesWatched
+                      meanScore
+                      statuses { status count }
+                    }
+                  }
+                }
+                Page(perPage: 5) {
+                  activities(userId: $userId, type: ANIME_LIST, sort: ID_DESC) {
+                    ... on ListActivity {
+                      id
+                      status
+                      progress
+                      createdAt
+                      siteUrl
+                      media {
+                        id
+                        siteUrl
+                        title { userPreferred english romaji }
+                        coverImage { medium large }
+                      }
+                    }
+                  }
+                }
+              }`,
+              variables: { name: ANILIST_USER, userId: ANILIST_USER_ID },
+            }),
+          });
+          if (!res.ok) return;
+          const json = await res.json();
+          const a = json?.data?.User?.statistics?.anime;
+          const cur = (a?.statuses || []).find((x) => x.status === 'CURRENT');
+          const stats = a
+            ? {
+                count: a.count,
+                episodesWatched: a.episodesWatched,
+                meanScore: a.meanScore,
+                watchingCount: cur ? cur.count : 0,
+              }
+            : null;
+
+          const activities = (json?.data?.Page?.activities || [])
+            .filter((x) => x && x.media)
+            .map((x) => ({
+              id: x.id,
+              status: x.status || '',
+              progress: x.progress || null,
+              createdAt: x.createdAt || 0,
+              siteUrl: x.siteUrl || x.media.siteUrl || `https://anilist.co/anime/${x.media.id}`,
+              title: x.media.title?.userPreferred || x.media.title?.english || x.media.title?.romaji || 'Untitled',
+              cover: x.media.coverImage?.medium || x.media.coverImage?.large || '',
+            }));
+
+          const data = { stats, activities };
+          localStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), data }));
+          applyStats(stats);
+          renderActivities(activities);
+        } catch (_) {}
+      }
+
+      async function loadHomeBadges() {
+        const box = document.getElementById('badges-row');
+        if (!box) return;
+        try {
+          const res = await fetch('/api/badges');
+          if (!res.ok || !res.headers.get('content-type')?.includes('application/json')) return;
+          const payload = await res.json();
+          if (!Array.isArray(payload?.badges) || payload.badges.length === 0) return;
+          box.innerHTML = payload.badges
+            .map(
+              (b) => `
+            <a class="badge-tile" href="${esc(b.url)}" target="_blank" rel="noopener noreferrer">
+              <img src="${esc(b.image)}" alt="${esc(b.label)} badge" loading="lazy" />
+              <span>${esc(b.label)}</span>
+            </a>`
+            )
+            .join('');
+        } catch (_) {}
+      }
+
+      if (!window.__moeHomeBound) {
+        window.__moeHomeBound = true;
+        document.addEventListener('astro:page-load', () => {
+          if (document.getElementById('activity-list')) loadHomeAniList();
+          if (document.getElementById('badges-row')) loadHomeBadges();
+        });
+        window.addEventListener('moe:langchange', () => {
+          if (document.getElementById('activity-list')) renderActivities(latestActivities);
+        });
+      }
+      if (document.getElementById('activity-list')) loadHomeAniList();
+      if (document.getElementById('badges-row')) loadHomeBadges();
+    })();
+  </script>
+</BaseLayout>

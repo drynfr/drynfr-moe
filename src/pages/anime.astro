@@ -1,0 +1,549 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import {
+  ANILIST_USER,
+  CURATED_FAVORITE_IDS,
+  FALLBACK_FAVORITES,
+  FALLBACK_ONGOING,
+  FALLBACK_WATCHING,
+} from '../data/mockData';
+---
+
+<BaseLayout title="drynfr moe — Anime" activeNav="Anime" pageClass="page-anime">
+  <div class="container">
+    <div class="anime-stack">
+      <!-- Top Hero: Favorites Fanned Curved Sliding Carousel (gianmarcocavallo style) -->
+      <section class="carousel-stage" aria-label="Favorite anime carousel">
+        <div class="carousel-top">
+          <h1 class="carousel-title" data-i18n="anime.favorites.title">Favorites</h1>
+          <div class="carousel-controls">
+            <button id="fav-prev" class="carousel-nav-btn" type="button" aria-label="Previous favorite">‹</button>
+            <button id="fav-next" class="carousel-nav-btn" type="button" aria-label="Next favorite">›</button>
+          </div>
+        </div>
+
+        <div id="fav-deck" class="carousel-deck" tabindex="0" role="region" aria-roledescription="carousel"></div>
+        <div id="fav-dots" class="carousel-dots" aria-label="Carousel indicators"></div>
+      </section>
+
+      <!-- Bottom Section: Now Watching (ONLY Ongoing & Watching — synced live from AniList) -->
+      <section class="watchlist-section" aria-label="Now watching">
+        <div class="watchlist-header">
+          <div>
+            <h2 class="watchlist-title" data-i18n="anime.watchlist.title">Now watching</h2>
+            <p class="watchlist-sub" data-i18n="anime.watchlist.sub">Synced directly with anilist.co/user/drynfr</p>
+          </div>
+
+          <div class="watchlist-tabs" role="tablist" aria-label="Active AniList lists">
+            <button
+              id="tab-ongoing"
+              class="watchlist-tab active"
+              type="button"
+              role="tab"
+              aria-selected="true"
+              data-list="ongoing"
+            >
+              <span data-i18n="anime.tab.ongoing">Ongoing</span>
+              <span id="count-ongoing" class="watchlist-tab-count">{FALLBACK_ONGOING.length}</span>
+            </button>
+            <button
+              id="tab-watching"
+              class="watchlist-tab"
+              type="button"
+              role="tab"
+              aria-selected="false"
+              data-list="watching"
+            >
+              <span data-i18n="anime.tab.watching">Watching</span>
+              <span id="count-watching" class="watchlist-tab-count">{FALLBACK_WATCHING.length}</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="watchlist-grid" class="watchlist-grid"></div>
+      </section>
+    </div>
+  </div>
+
+  <script
+    is:inline
+    define:vars={{ ANILIST_USER, CURATED_FAVORITE_IDS, FALLBACK_FAVORITES, FALLBACK_ONGOING, FALLBACK_WATCHING }}
+  >
+    (() => {
+      const CACHE_KEY = 'moe_anime_page_v3';
+      const TTL_MS = 20 * 60 * 1000;
+      const AUTO_SLIDE_MS = 3500;
+      const COOLDOWN_MS = 5000;
+
+      let favorites = [...FALLBACK_FAVORITES];
+      let lists = {
+        ongoing: [...FALLBACK_ONGOING],
+        watching: [...FALLBACK_WATCHING],
+      };
+      let activeTab = 'ongoing';
+      let activeIdx = 0;
+      let autoSlideTimer = null;
+      let isHoveringCarousel = false;
+      let isDraggingCarousel = false;
+      let cooldownUntil = 0;
+
+      function stopAutoSlide() {
+        if (autoSlideTimer !== null) {
+          clearTimeout(autoSlideTimer);
+          autoSlideTimer = null;
+        }
+      }
+
+      function scheduleAutoSlide(delayMs = AUTO_SLIDE_MS) {
+        stopAutoSlide();
+        if (!document.getElementById('fav-deck')) return;
+        if (favorites.length <= 1 || isHoveringCarousel || isDraggingCarousel) return;
+
+        autoSlideTimer = setTimeout(() => {
+          autoSlideTimer = null;
+          if (!document.getElementById('fav-deck') || isHoveringCarousel || isDraggingCarousel) return;
+          setActive(activeIdx + 1);
+          scheduleAutoSlide(AUTO_SLIDE_MS);
+        }, delayMs);
+      }
+
+      function triggerInteractionCooldown() {
+        cooldownUntil = Date.now() + COOLDOWN_MS;
+        stopAutoSlide();
+        if (!isHoveringCarousel && !isDraggingCarousel) {
+          scheduleAutoSlide(COOLDOWN_MS);
+        }
+      }
+
+      function esc(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      /* ---------------------------------------------------------
+         1. Fanned Curved Sliding Carousel (gianmarcocavallo style)
+         --------------------------------------------------------- */
+      function buildCarousel() {
+        const deck = document.getElementById('fav-deck');
+        const dots = document.getElementById('fav-dots');
+        if (!deck || !dots) return;
+
+        const dict = window.MoeApp ? window.MoeApp.getDict() : {};
+        const openLabel = dict['anime.favorites.open'] || (document.documentElement.lang === 'id' ? 'Buka' : 'Open');
+
+        deck.innerHTML = favorites
+          .map(
+            (item, i) => `
+          <article class="fan-card" data-index="${i}" style="background:${esc(item.accent || '#1e1e26')}">
+            <a
+              class="fan-card-open"
+              href="${esc(item.siteUrl)}"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="${esc(openLabel)} ${esc(item.title)}"
+            >
+              <span data-i18n="anime.favorites.open">${esc(openLabel)}</span>
+              <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="fan-card-open-icon" aria-hidden="true">
+                <path d="M7 7h10v10"></path>
+                <path d="M7 17 17 7"></path>
+              </svg>
+            </a>
+            ${
+              item.cover
+                ? `<img class="fan-card-img" src="${esc(item.cover)}" alt="${esc(item.title)}" loading="eager" draggable="false" />`
+                : `<div class="fan-card-fallback">${esc(item.title)}</div>`
+            }
+            <div class="fan-card-overlay">
+              <h3 class="fan-card-title">${esc(item.title)}</h3>
+              <span class="fan-card-meta">${item.year ? esc(item.year) : 'Anime'}</span>
+            </div>
+          </article>`
+          )
+          .join('');
+
+        dots.innerHTML = favorites
+          .map(
+            (_, i) =>
+              `<button class="carousel-dot${i === activeIdx ? ' active' : ''}" type="button" data-dot="${i}" aria-label="Slide ${i + 1}"></button>`
+          )
+          .join('');
+
+        deck.querySelectorAll('.fan-card-open').forEach((link) => {
+          link.addEventListener('pointerdown', (e) => e.stopPropagation());
+          link.addEventListener('click', (e) => e.stopPropagation());
+        });
+
+        deck.querySelectorAll('.fan-card').forEach((card) => {
+          card.addEventListener('click', () => {
+            if (deck.dataset.dragged === '1') return;
+            const i = Number(card.getAttribute('data-index'));
+            if (i !== activeIdx) {
+              setActive(i);
+              triggerInteractionCooldown();
+            }
+          });
+        });
+
+        dots.querySelectorAll('.carousel-dot').forEach((dot) => {
+          dot.addEventListener('click', () => {
+            setActive(Number(dot.getAttribute('data-dot')));
+            triggerInteractionCooldown();
+          });
+        });
+
+        layoutCarousel();
+      }
+
+      function layoutCarousel(dragDelta = 0) {
+        const deck = document.getElementById('fav-deck');
+        const dots = document.getElementById('fav-dots');
+        if (!deck) return;
+
+        const isMobile = window.innerWidth <= 768;
+        const stepX = isMobile ? 148 : 206;
+        const cards = deck.querySelectorAll('.fan-card');
+        const total = cards.length;
+
+        cards.forEach((card, i) => {
+          // Shortest circular offset for endless feel
+          let offset = i - activeIdx;
+          if (offset > total / 2) offset -= total;
+          if (offset < -total / 2) offset += total;
+
+          const shifted = offset + dragDelta / stepX;
+          const abs = Math.abs(shifted);
+          const tx = shifted * stepX;
+          // Diagonal arc matching gianmarcocavallo.com/playground/carousel/
+          const ty = abs * (isMobile ? 22 : 28) + shifted * (isMobile ? 26 : 36);
+          const rot = shifted * -16;
+          const scale = Math.max(0.8, 1 - abs * 0.08);
+          const opacity = abs > 2.3 ? 0 : Math.max(0.18, 1 - abs * 0.42);
+          const z = Math.round(20 - abs * 4);
+
+          card.style.transform = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) rotate(${rot.toFixed(1)}deg) scale(${scale.toFixed(3)})`;
+          card.style.opacity = opacity.toFixed(2);
+          card.style.zIndex = String(z);
+          card.style.pointerEvents = abs > 2.2 ? 'none' : 'auto';
+          card.classList.toggle('is-center', i === activeIdx);
+        });
+
+        if (dots) {
+          dots.querySelectorAll('.carousel-dot').forEach((d, i) => {
+            d.classList.toggle('active', i === activeIdx);
+          });
+        }
+      }
+
+      function setActive(next) {
+        const total = favorites.length;
+        if (!total) return;
+        activeIdx = ((next % total) + total) % total;
+        layoutCarousel(0);
+      }
+
+      function bindCarouselEvents() {
+        const stage = document.querySelector('.carousel-stage');
+        const deck = document.getElementById('fav-deck');
+        const prevBtn = document.getElementById('fav-prev');
+        const nextBtn = document.getElementById('fav-next');
+
+        if (!deck || deck.dataset.bound === '1') return;
+        deck.dataset.bound = '1';
+
+        if (prevBtn) {
+          prevBtn.addEventListener('click', () => {
+            setActive(activeIdx - 1);
+            triggerInteractionCooldown();
+          });
+        }
+        if (nextBtn) {
+          nextBtn.addEventListener('click', () => {
+            setActive(activeIdx + 1);
+            triggerInteractionCooldown();
+          });
+        }
+
+        if (stage) {
+          stage.addEventListener('mouseenter', () => {
+            isHoveringCarousel = true;
+            stopAutoSlide();
+          });
+          stage.addEventListener('mouseleave', () => {
+            isHoveringCarousel = false;
+            const remaining = Math.max(0, cooldownUntil - Date.now());
+            scheduleAutoSlide(remaining > 0 ? remaining : AUTO_SLIDE_MS);
+          });
+        }
+
+        let startX = 0;
+        let delta = 0;
+
+        deck.addEventListener('pointerdown', (e) => {
+          if (e.target && e.target.closest && e.target.closest('.fan-card-open')) return;
+          isDraggingCarousel = true;
+          stopAutoSlide();
+          startX = e.clientX;
+          delta = 0;
+          deck.dataset.dragged = '0';
+          deck.setPointerCapture(e.pointerId);
+        });
+
+        deck.addEventListener('pointermove', (e) => {
+          if (!isDraggingCarousel) return;
+          delta = e.clientX - startX;
+          if (Math.abs(delta) > 8) deck.dataset.dragged = '1';
+          layoutCarousel(delta);
+        });
+
+        const endDrag = () => {
+          if (!isDraggingCarousel) return;
+          isDraggingCarousel = false;
+          if (delta < -45) {
+            setActive(activeIdx + 1);
+            triggerInteractionCooldown();
+          } else if (delta > 45) {
+            setActive(activeIdx - 1);
+            triggerInteractionCooldown();
+          } else {
+            layoutCarousel(0);
+            const remaining = Math.max(0, cooldownUntil - Date.now());
+            if (!isHoveringCarousel) scheduleAutoSlide(remaining > 0 ? remaining : AUTO_SLIDE_MS);
+          }
+          setTimeout(() => {
+            deck.dataset.dragged = '0';
+          }, 40);
+        };
+
+        deck.addEventListener('pointerup', endDrag);
+        deck.addEventListener('pointercancel', endDrag);
+
+        deck.addEventListener('keydown', (e) => {
+          if (e.key === 'ArrowRight') {
+            setActive(activeIdx + 1);
+            triggerInteractionCooldown();
+          }
+          if (e.key === 'ArrowLeft') {
+            setActive(activeIdx - 1);
+            triggerInteractionCooldown();
+          }
+        });
+      }
+
+      /* ---------------------------------------------------------
+         2. Watchlist Grid (Ongoing & Watching ONLY)
+         --------------------------------------------------------- */
+      function renderWatchlist() {
+        const grid = document.getElementById('watchlist-grid');
+        const countOn = document.getElementById('count-ongoing');
+        const countWa = document.getElementById('count-watching');
+        if (!grid) return;
+
+        if (countOn) countOn.textContent = String(lists.ongoing.length);
+        if (countWa) countWa.textContent = String(lists.watching.length);
+
+        const dict = window.MoeApp ? window.MoeApp.getDict() : {};
+        const epLbl = dict['anime.ep'] || 'Ep';
+        const items = lists[activeTab] || [];
+
+        if (items.length === 0) {
+          grid.innerHTML = `<div class="watchlist-empty">${esc(dict['anime.empty'] || 'No titles in this list right now.')}</div>`;
+          return;
+        }
+
+        grid.innerHTML = items
+          .map((item) => {
+            const total = item.episodes || 0;
+            const pct = total > 0 ? Math.min(100, Math.round((item.progress / total) * 100)) : 35;
+            const epText = total > 0 ? `${epLbl} ${item.progress} / ${total}` : `${epLbl} ${item.progress}`;
+            const scoreText = item.score > 0 ? `★ ${item.score}` : '—';
+            return `
+            <a class="anime-card" href="${esc(item.siteUrl)}" target="_blank" rel="noopener noreferrer">
+              <div class="anime-cover-box" style="background:${esc(item.accent || '#222227')}">
+                ${item.cover ? `<img src="${esc(item.cover)}" alt="${esc(item.title)}" loading="lazy" />` : ''}
+              </div>
+              <div class="anime-card-body">
+                <h3 class="anime-card-title" title="${esc(item.title)}">${esc(item.title)}</h3>
+                <div class="ep-bar"><div class="ep-bar-fill" style="width:${pct}%"></div></div>
+                <div class="anime-card-foot">
+                  <span>${esc(epText)}</span>
+                  <span class="anime-score">${esc(scoreText)}</span>
+                </div>
+              </div>
+            </a>`;
+          })
+          .join('');
+      }
+
+      function bindTabs() {
+        document.querySelectorAll('.watchlist-tab').forEach((btn) => {
+          if (btn.dataset.bound === '1') return;
+          btn.dataset.bound = '1';
+          btn.addEventListener('click', () => {
+            activeTab = btn.getAttribute('data-list') || 'ongoing';
+            document.querySelectorAll('.watchlist-tab').forEach((t) => {
+              const isAct = t === btn;
+              t.classList.toggle('active', isAct);
+              t.setAttribute('aria-selected', String(isAct));
+            });
+            renderWatchlist();
+          });
+        });
+      }
+
+      /* ---------------------------------------------------------
+         3. Live AniList Fetch (Proxy /api/anilist -> Direct fallback)
+         --------------------------------------------------------- */
+      async function syncAniList() {
+        try {
+          const cached = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
+          if (cached && Date.now() - cached.ts < TTL_MS && cached.data) {
+            if (cached.data.favorites?.length) favorites = cached.data.favorites;
+            if (cached.data.ongoing) lists.ongoing = cached.data.ongoing;
+            if (cached.data.watching) lists.watching = cached.data.watching;
+            buildCarousel();
+            renderWatchlist();
+            return;
+          }
+        } catch (_) {}
+
+        // Try Cloudflare Pages Function proxy first
+        try {
+          const proxy = await fetch('/api/anilist');
+          if (proxy.ok && proxy.headers.get('content-type')?.includes('application/json')) {
+            const payload = await proxy.json();
+            if (payload?.favorites || payload?.ongoing || payload?.watching) {
+              if (payload.favorites?.length) favorites = payload.favorites;
+              if (payload.ongoing) lists.ongoing = payload.ongoing;
+              if (payload.watching) lists.watching = payload.watching;
+              localStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), data: payload }));
+              buildCarousel();
+              renderWatchlist();
+              return;
+            }
+          }
+        } catch (_) {}
+
+        // Direct AniList GraphQL fallback (single lightweight query: Favorites IDs + status: CURRENT)
+        try {
+          const res = await fetch('https://graphql.anilist.co', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify({
+              query: `query ($userName: String, $ids: [Int]) {
+                Page(perPage: 20) {
+                  media(id_in: $ids, type: ANIME) {
+                    id
+                    siteUrl
+                    seasonYear
+                    episodes
+                    title { userPreferred english romaji }
+                    coverImage { extraLarge large color }
+                  }
+                }
+                MediaListCollection(userName: $userName, type: ANIME, status: CURRENT) {
+                  lists {
+                    name
+                    entries {
+                      progress
+                      score
+                      media {
+                        id
+                        siteUrl
+                        seasonYear
+                        episodes
+                        title { userPreferred english romaji }
+                        coverImage { large color }
+                      }
+                    }
+                  }
+                }
+              }`,
+              variables: { userName: ANILIST_USER, ids: CURATED_FAVORITE_IDS },
+            }),
+          });
+          if (!res.ok) return;
+          const json = await res.json();
+
+          const mediaById = new Map();
+          for (const m of json?.data?.Page?.media || []) {
+            mediaById.set(m.id, {
+              id: m.id,
+              title: m.title?.english || m.title?.userPreferred || m.title?.romaji || 'Untitled',
+              cover: m.coverImage?.extraLarge || m.coverImage?.large || '',
+              year: m.seasonYear || null,
+              episodes: m.episodes || null,
+              progress: 0,
+              score: 0,
+              siteUrl: m.siteUrl || `https://anilist.co/anime/${m.id}`,
+              accent: m.coverImage?.color || '#222227',
+            });
+          }
+
+          const orderedFavs = CURATED_FAVORITE_IDS.map((id) => mediaById.get(id)).filter(Boolean);
+          const rawLists = json?.data?.MediaListCollection?.lists || [];
+
+          const mapEntries = (entries) =>
+            (entries || []).map((e) => ({
+              id: e.media.id,
+              title: e.media.title?.english || e.media.title?.userPreferred || e.media.title?.romaji || 'Untitled',
+              cover: e.media.coverImage?.large || '',
+              year: e.media.seasonYear || null,
+              episodes: e.media.episodes || null,
+              progress: e.progress || 0,
+              score: e.score || 0,
+              siteUrl: e.media.siteUrl || `https://anilist.co/anime/${e.media.id}`,
+              accent: e.media.coverImage?.color || '#222227',
+            }));
+
+          const ongoingList = rawLists.find((l) => l.name?.toLowerCase() === 'ongoing');
+          const watchingList = rawLists.find((l) => l.name?.toLowerCase() === 'watching');
+
+          const data = {
+            favorites: orderedFavs.length ? orderedFavs : favorites,
+            ongoing: ongoingList ? mapEntries(ongoingList.entries) : lists.ongoing,
+            watching: watchingList ? mapEntries(watchingList.entries) : lists.watching,
+          };
+
+          favorites = data.favorites;
+          lists.ongoing = data.ongoing;
+          lists.watching = data.watching;
+          localStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), data }));
+
+          buildCarousel();
+          renderWatchlist();
+        } catch (_) {}
+      }
+
+      function initAnimePage() {
+        if (!document.getElementById('fav-deck')) {
+          stopAutoSlide();
+          return;
+        }
+        isHoveringCarousel = false;
+        isDraggingCarousel = false;
+        buildCarousel();
+        bindCarouselEvents();
+        bindTabs();
+        renderWatchlist();
+        syncAniList();
+        scheduleAutoSlide(AUTO_SLIDE_MS);
+      }
+
+      if (!window.__moeAnimeBound) {
+        window.__moeAnimeBound = true;
+        document.addEventListener('astro:before-swap', stopAutoSlide);
+        document.addEventListener('astro:page-load', initAnimePage);
+        window.addEventListener('resize', () => {
+          if (document.getElementById('fav-deck')) layoutCarousel(0);
+        });
+        window.addEventListener('moe:langchange', () => {
+          if (document.getElementById('watchlist-grid')) renderWatchlist();
+        });
+      }
+      initAnimePage();
+    })();
+  </script>
+</BaseLayout>

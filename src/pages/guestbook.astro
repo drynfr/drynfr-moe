@@ -1,0 +1,334 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { INITIAL_GUESTBOOK } from '../data/mockData';
+---
+
+<BaseLayout title="drynfr moe — Guestbook" activeNav="Guestbook" pageClass="page-guestbook">
+  <div class="container">
+    <div class="guestbook-layout">
+      <!-- Left: Guestbook Form (All Sakuga-VFX Form Controls) -->
+      <section class="bento-card gb-form-card" aria-label="Sign guestbook">
+        <h1 class="gb-title" data-i18n="gb.title">Guestbook</h1>
+        <p class="gb-desc" data-i18n="gb.desc">
+          Leave a short note, anime pick, or J-pop recommendation.
+        </p>
+
+        <form id="guestbook-form" class="gb-form" novalidate>
+          <div class="gb-field">
+            <label class="gb-label" for="gb-name" data-i18n="gb.name.label">Name</label>
+            <div class="gb-input-wrap">
+              <sakuga-input
+                id="gb-name"
+                name="name"
+                label="Name"
+                placeholder="Your name or handle"
+                data-i18n-placeholder="gb.name.ph"
+              ></sakuga-input>
+            </div>
+          </div>
+
+          <div class="gb-field">
+            <label class="gb-label" for="gb-message" data-i18n="gb.msg.label">Message</label>
+            <div class="gb-input-wrap">
+              <sakuga-input
+                id="gb-message"
+                name="message"
+                label="Message"
+                placeholder="Write a message..."
+                data-i18n-placeholder="gb.msg.ph"
+              ></sakuga-input>
+            </div>
+          </div>
+
+          <div class="gb-checkbox-row">
+            <sakuga-checkbox id="gb-notify" name="notify" checked>
+              <span data-i18n="gb.notify">Notify dary@drynfr.my.id by email</span>
+            </sakuga-checkbox>
+          </div>
+
+          <input
+            type="text"
+            id="gb-hp-website"
+            name="website"
+            tabindex="-1"
+            autocomplete="off"
+            aria-hidden="true"
+            hidden
+          />
+          <div id="gb-turnstile-slot" hidden></div>
+
+          <div class="gb-actions">
+            <sakuga-button id="gb-send" type="submit">
+              <span data-i18n="gb.send">Send</span>
+            </sakuga-button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Right: Message Wall -->
+      <section class="gb-wall" aria-label="Guestbook messages">
+        <div class="gb-wall-head">
+          <h2 class="gb-wall-title" data-i18n="gb.wall.title">Recent messages</h2>
+          <span id="gb-count" class="gb-wall-count">{INITIAL_GUESTBOOK.length}</span>
+        </div>
+        <div id="gb-list" class="gb-list"></div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Notification Banner: <sakuga-toast> (not a button) -->
+  <div class="gb-toast-anchor">
+    <sakuga-toast id="gb-toast" duration="3.2" message="Message sent."></sakuga-toast>
+  </div>
+
+  <script is:inline define:vars={{ INITIAL_GUESTBOOK }}>
+    (() => {
+      const STORAGE_KEY = 'moe_guestbook_entries_v1';
+      let entries = [...INITIAL_GUESTBOOK];
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function formatDate(iso) {
+        try {
+          const d = new Date(iso);
+          return new Intl.DateTimeFormat(document.documentElement.lang === 'id' ? 'id-ID' : 'en-US', {
+            month: 'short',
+            day: 'numeric',
+            year: 'numeric',
+          }).format(d);
+        } catch (_) {
+          return '';
+        }
+      }
+
+      function renderEntries() {
+        const list = document.getElementById('gb-list');
+        const count = document.getElementById('gb-count');
+        if (!list) return;
+        if (count) count.textContent = String(entries.length);
+
+        list.innerHTML = entries
+          .map(
+            (e) => `
+          <article class="gb-entry">
+            <div class="gb-entry-top">
+              <span class="gb-entry-name">${escapeHtml(e.name)}</span>
+              <time class="gb-entry-time" datetime="${escapeHtml(e.createdAt)}">${escapeHtml(formatDate(e.createdAt))}</time>
+            </div>
+            <p class="gb-entry-msg">${escapeHtml(e.message)}</p>
+          </article>`
+          )
+          .join('');
+      }
+
+      let turnstileWidgetId = null;
+      let turnstileToken = '';
+      let activeTurnstileSiteKey = '';
+
+      function mountOptionalTurnstile(siteKey) {
+        if (!siteKey) return;
+        activeTurnstileSiteKey = siteKey;
+        const slot = document.getElementById('gb-turnstile-slot');
+        if (!slot) return;
+        slot.hidden = false;
+
+        const renderWidget = () => {
+          if (!window.turnstile || slot.dataset.mounted === '1') return;
+          slot.dataset.mounted = '1';
+          turnstileWidgetId = window.turnstile.render(slot, {
+            sitekey: siteKey,
+            theme: 'dark',
+            callback: (tok) => {
+              turnstileToken = tok || '';
+            },
+            'expired-callback': () => {
+              turnstileToken = '';
+            },
+          });
+        };
+
+        if (window.turnstile) {
+          renderWidget();
+        } else if (!document.getElementById('cf-turnstile-script')) {
+          window.__onMoeTurnstileLoad = renderWidget;
+          const s = document.createElement('script');
+          s.id = 'cf-turnstile-script';
+          s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?onload=__onMoeTurnstileLoad&render=explicit';
+          s.async = true;
+          s.defer = true;
+          document.head.appendChild(s);
+        }
+      }
+
+      async function loadEntries() {
+        try {
+          const res = await fetch('/api/guestbook');
+          if (res.ok && res.headers.get('content-type')?.includes('application/json')) {
+            const data = await res.json();
+            if (data?.turnstileSiteKey) {
+              mountOptionalTurnstile(data.turnstileSiteKey);
+            }
+            if (Array.isArray(data?.entries) && data.entries.length > 0) {
+              entries = data.entries;
+              renderEntries();
+              return;
+            }
+          }
+        } catch (_) {}
+
+        try {
+          const local = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+          if (Array.isArray(local) && local.length > 0) {
+            entries = local;
+          }
+        } catch (_) {}
+        renderEntries();
+      }
+
+      let isSubmitting = false;
+
+      async function handleSubmit(ev) {
+        if (ev) ev.preventDefault();
+        if (isSubmitting) return;
+        isSubmitting = true;
+        try {
+          const nameEl = document.getElementById('gb-name');
+          const msgEl = document.getElementById('gb-message');
+          const notifyEl = document.getElementById('gb-notify');
+          const hpEl = document.getElementById('gb-hp-website');
+          const sendBtn = document.getElementById('gb-send');
+          const toastEl = document.getElementById('gb-toast');
+          const dict = window.MoeApp ? window.MoeApp.getDict() : {};
+          const isId = document.documentElement.lang === 'id';
+
+          const name = (nameEl?.value || '').trim();
+          const message = (msgEl?.value || '').trim();
+          const notifyEmail = Boolean(notifyEl?.checked);
+          const website = hpEl?.value || '';
+
+          if (!name || !message) {
+            if (toastEl && typeof toastEl.show === 'function') {
+              toastEl.show(dict['gb.toast.err'] || 'Fill in your name and message.');
+            }
+            return;
+          }
+
+          if (Array.from(name).length > 50) {
+            if (toastEl && typeof toastEl.show === 'function') {
+              toastEl.show(isId ? 'Nama maks 50 karakter.' : 'Name max 50 chars.');
+            }
+            return;
+          }
+
+          if (Array.from(message).length > 500) {
+            if (toastEl && typeof toastEl.show === 'function') {
+              toastEl.show(isId ? 'Pesan maks 500 karakter.' : 'Message max 500 chars.');
+            }
+            return;
+          }
+
+          if (activeTurnstileSiteKey && !turnstileToken) {
+            if (toastEl && typeof toastEl.show === 'function') {
+              toastEl.show(isId ? 'Selesaikan verifikasi captcha.' : 'Complete captcha check.');
+            }
+            return;
+          }
+
+          let savedEntry = null;
+          let offlineFallback = false;
+
+          try {
+            const res = await fetch('/api/guestbook', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                name,
+                message,
+                notify: notifyEmail,
+                website,
+                ...(activeTurnstileSiteKey ? { turnstileToken } : {}),
+              }),
+            });
+
+            const isJson = res.headers.get('content-type')?.includes('application/json');
+            const payload = isJson ? await res.json().catch(() => ({})) : {};
+
+            if (res.ok && payload?.entry) {
+              savedEntry = payload.entry;
+            } else if (res.status === 404 && !isJson) {
+              // Static preview mode without Pages Functions running
+              offlineFallback = true;
+            } else {
+              if (window.turnstile && turnstileWidgetId !== null) {
+                window.turnstile.reset(turnstileWidgetId);
+                turnstileToken = '';
+              }
+              if (toastEl && typeof toastEl.show === 'function') {
+                toastEl.show(payload?.error || dict['gb.toast.fail'] || 'Failed to send.');
+              }
+              return;
+            }
+          } catch (_) {
+            // Network unreachable -> local preview fallback
+            offlineFallback = true;
+          }
+
+          if (offlineFallback) {
+            savedEntry = {
+              id: `msg-${Date.now()}`,
+              name,
+              message,
+              createdAt: new Date().toISOString(),
+            };
+          }
+
+          entries = [savedEntry, ...entries];
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+          renderEntries();
+
+          if (nameEl) nameEl.value = '';
+          if (msgEl) msgEl.value = '';
+          if (window.turnstile && turnstileWidgetId !== null) {
+            window.turnstile.reset(turnstileWidgetId);
+            turnstileToken = '';
+          }
+          if (sendBtn && typeof sendBtn.done === 'function') sendBtn.done();
+
+          if (toastEl && typeof toastEl.show === 'function') {
+            const okText = notifyEmail
+              ? dict['gb.toast.okNotify'] || 'Message sent & email notified.'
+              : dict['gb.toast.ok'] || 'Message sent.';
+            toastEl.show(okText);
+          }
+        } finally {
+          isSubmitting = false;
+        }
+      }
+
+      function initGuestbookPage() {
+        const form = document.getElementById('guestbook-form');
+        if (!form) return;
+        loadEntries();
+        if (!form.dataset.bound) {
+          form.dataset.bound = '1';
+          form.addEventListener('submit', handleSubmit);
+        }
+      }
+
+      if (!window.__moeGuestbookBound) {
+        window.__moeGuestbookBound = true;
+        document.addEventListener('astro:page-load', initGuestbookPage);
+        window.addEventListener('moe:langchange', () => {
+          if (document.getElementById('gb-list')) renderEntries();
+        });
+      }
+      initGuestbookPage();
+    })();
+  </script>
+</BaseLayout>
