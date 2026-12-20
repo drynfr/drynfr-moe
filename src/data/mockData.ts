@@ -228,23 +228,4 @@ export const FALLBACK_WATCHING: AnimeItem[] = [
   },
 ];
 
-export const INITIAL_GUESTBOOK: GuestbookEntry[] = [
-  {
-    id: 'seed-1',
-    name: 'Kurogane',
-    message: 'Love the Kyaru theme. Try watching Ping Pong the Animation when you have time!',
-    createdAt: '2026-12-20T14:20:00Z',
-  },
-  {
-    id: 'seed-2',
-    name: 'Sora_JP',
-    message: '3:12 by TAKU INOUE & Suisei is still on my playlist too.',
-    createdAt: '2026-12-19T09:15:00Z',
-  },
-  {
-    id: 'seed-3',
-    name: 'Rei',
-    message: 'Fellow Endfield player, sent you a friend request on Asia server.',
-    createdAt: '2026-12-17T18:40:00Z',
-  },
-];
+export const INITIAL_GUESTBOOK: GuestbookEntry[] = [];

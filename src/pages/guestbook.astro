@@ -174,8 +174,9 @@ import { INITIAL_GUESTBOOK } from '../data/mockData';
             if (data?.turnstileSiteKey) {
               mountOptionalTurnstile(data.turnstileSiteKey);
             }
-            if (Array.isArray(data?.entries) && data.entries.length > 0) {
+            if (Array.isArray(data?.entries)) {
               entries = data.entries;
+              localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
               renderEntries();
               return;
             }
