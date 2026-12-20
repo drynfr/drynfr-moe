@@ -9,13 +9,13 @@ compatibility_date = "2025-03-01"
 ALLOWED_ORIGIN = "https://moe.drynfr.my.id"
 NOTIFY_TO_EMAIL = "dary@drynfr.my.id"
 RESEND_FROM_EMAIL = "drynfr moe Guestbook <noreply@drynfr.my.id>"
-TURNSTILE_SITE_KEY = ""
+TURNSTILE_SITE_KEY = "0x4AAAAAAG5aKD-YSXX_np3u"
 
 # Dynamic Config, Caching & Per-IP Rate Limit Store
 # Create in production: npx wrangler kv namespace create MOE_KV
 [[kv_namespaces]]
 binding = "MOE_KV"
-id = "00000000000000000000000000000000"
+id = "1a220c90fb324be3a0aaed02301241c7"
 
 # Persistent Guestbook SQLite Database (Race-Condition Safe)
 # Create in production: npx wrangler d1 create moe-drynfr-db
@@ -25,5 +25,5 @@ id = "00000000000000000000000000000000"
 [[d1_databases]]
 binding = "MOE_DB"
 database_name = "moe-drynfr-db"
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "7bd87df4-4c66-4110-b442-d6cef0678882"
 migrations_dir = "migrations"

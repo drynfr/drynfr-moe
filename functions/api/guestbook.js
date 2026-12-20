@@ -16,6 +16,7 @@ import {
   handleOptionsPreflight,
   hashClientIp,
   hasXssPayload,
+  isLocalRequest,
   jsonResponse,
   methodNotAllowed,
   readStrictJsonBody,
@@ -179,6 +180,12 @@ async function verifyTurnstileToken(token, request, env) {
     const result = await verifyRes.json();
     if (!result?.success) {
       return { ok: false, error: 'Captcha verification failed.', code: 'TURNSTILE_FAILED' };
+    }
+    const returnedHost = String(result.hostname || '').toLowerCase();
+    const expectedOriginHost = new URL(String(env?.ALLOWED_ORIGIN || 'https://moe.drynfr.my.id')).hostname.toLowerCase();
+    const allowedLocal = isLocalRequest(request) && (returnedHost === 'localhost' || returnedHost === '127.0.0.1');
+    if (returnedHost !== expectedOriginHost && !allowedLocal) {
+      return { ok: false, error: 'Captcha hostname mismatch.', code: 'TURNSTILE_HOSTNAME_MISMATCH' };
     }
     return { ok: true };
   } catch {
