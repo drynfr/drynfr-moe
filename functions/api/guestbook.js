@@ -6,7 +6,7 @@
 //   - XSS payload detection & server-side sanitization before DB storage & Resend email
 //   - Very strict ID/EN profanity, hate-speech, SARA, NSFW & link/phishing filter (anti-leetspeak/spacing)
 //   - Honeypot field + SHA-256 message deduplication + optional Cloudflare Turnstile verification
-//   - Hardcoded Resend notification to dary@drynfr.my.id only when notify === true
+//   - Resend email notification to env.NOTIFY_TO_EMAIL only when notify === true
 
 import { checkContentSafety } from '../../lib/backend/profanity.js';
 import {
@@ -25,7 +25,6 @@ import {
 } from '../../lib/backend/security.js';
 
 const ALLOWED_METHODS = 'GET, HEAD, POST, OPTIONS';
-const NOTIFY_EMAIL = 'dary@drynfr.my.id';
 const DEFAULT_FROM_EMAIL = 'drynfr moe Guestbook <noreply@drynfr.my.id>';
 const COOLDOWN_SECONDS = 900; // 15 minutes strict rate limit per IP
 const MAX_BODY_BYTES = 4096; // 4 KB strict payload cap -> 413 if exceeded
@@ -218,7 +217,8 @@ async function isDuplicateMessage(messageHash, env) {
 
 async function sendResendNotification({ id, name, message, createdAt }, env) {
   const apiKey = String(env?.RESEND_API_KEY || '').trim();
-  if (!apiKey || apiKey === 're_xxxxxxxxx') {
+  const notifyTo = String(env?.NOTIFY_TO_EMAIL || '').trim();
+  if (!apiKey || apiKey === 're_xxxxxxxxx' || !notifyTo) {
     return false;
   }
 
@@ -251,7 +251,7 @@ async function sendResendNotification({ id, name, message, createdAt }, env) {
       },
       body: JSON.stringify({
         from: fromAddr,
-        to: [NOTIFY_EMAIL], // Hardcoded recipient — never trusts client input
+        to: [notifyTo], // Server-side env recipient — never trusts client input
         subject: `[drynfr moe] Guestbook note from ${safeSubjectName}`,
         text: plainText,
       }),
@@ -586,7 +586,7 @@ async function handlePost(context) {
     context.waitUntil ? context.waitUntil(dedupPut) : await dedupPut;
   }
 
-  // 10. Optional Resend email notification to hardcoded dary@drynfr.my.id
+  // 10. Optional Resend email notification to server-configured NOTIFY_TO_EMAIL
   let emailSent = false;
   if (notify) {
     emailSent = await sendResendNotification(entry, env);

@@ -26,13 +26,13 @@ npm run kv:favorites -- 108465 154587 130003 9253 107871 --remote
 
 ### B. Pasang Secrets di Cloudflare Pages
 1. Verifikasi domain `drynfr.my.id` di dashboard **Resend** (tambahkan record DNS `SPF` & `DKIM` di Cloudflare DNS).
-2. Simpan secret ke project Cloudflare Pages (`moe-drynfr`):
+2. Simpan secret ke project Cloudflare Pages (`drynfr-moe`):
 ```bash
-npx wrangler pages secret put RESEND_API_KEY --project-name moe-drynfr
-npx wrangler pages secret put IP_HASH_SALT --project-name moe-drynfr
+npx wrangler pages secret put RESEND_API_KEY --project-name drynfr-moe
+npx wrangler pages secret put IP_HASH_SALT --project-name drynfr-moe
 
-# Opsional: aktifkan verifikasi wajib Cloudflare Turnstile di form Guestbook
-npx wrangler pages secret put TURNSTILE_SECRET_KEY --project-name moe-drynfr
+# Aktifkan verifikasi wajib Cloudflare Turnstile di form Guestbook
+npx wrangler pages secret put TURNSTILE_SECRET_KEY --project-name drynfr-moe
 ```
 *(Jika memakai Turnstile, isi juga `TURNSTILE_SITE_KEY = "0x4AAAAAAA..."` di bagian `[vars]` pada `wrangler.toml` — form `/guestbook` otomatis mendeteksi dan merender widget Turnstile dark theme tanpa mengubah layout saat kosong).*
 
