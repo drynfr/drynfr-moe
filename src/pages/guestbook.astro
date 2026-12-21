@@ -144,6 +144,7 @@ import { INITIAL_GUESTBOOK } from '../data/mockData';
           turnstileWidgetId = window.turnstile.render(slot, {
             sitekey: siteKey,
             theme: 'dark',
+            size: 'flexible',
             callback: (tok) => {
               turnstileToken = tok || '';
             },

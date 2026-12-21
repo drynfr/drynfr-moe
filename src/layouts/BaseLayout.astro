@@ -297,6 +297,9 @@ const { title = 'drynfr moe', activeNav, pageClass = '' } = Astro.props;
 
         window.addEventListener('scroll', syncYtShellPosition, { passive: true });
         window.addEventListener('resize', syncYtShellPosition, { passive: true });
+        if (window.visualViewport) {
+          window.visualViewport.addEventListener('resize', syncYtShellPosition, { passive: true });
+        }
 
         /* -------------------------------------------------------
            3. Forced 1.25s Loader inside main.page-main

@@ -73,11 +73,14 @@ html {
   line-height: 1.55;
   color-scheme: dark;
   -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+  max-width: 100%;
 }
 
 body {
   margin: 0;
   min-height: 100dvh;
+  max-width: 100%;
   background-color: var(--bg-canvas);
   color: var(--text-primary);
   display: flex;
@@ -260,6 +263,8 @@ a.pill-tag:hover {
   min-height: calc(100dvh - var(--nav-height) - 96px);
   padding-top: 24px;
   padding-bottom: 24px;
+  max-width: 100%;
+  overflow-x: clip;
 }
 
 /* ---------- 1.25s Page Loader Overlay (Scoped inside main.page-main) ---------- */
