@@ -171,7 +171,6 @@
 .fan-card-float {
   width: 100%;
   height: 100%;
-  transform-style: preserve-3d;
   will-change: translate;
   transition: translate var(--dur-moe, 0.5s) var(--ease-moe, cubic-bezier(0.55, 0.01, 0.27, 0.91));
 }
@@ -184,7 +183,6 @@
   border-radius: 14px;
   overflow: hidden;
   background: #121218;
-  transform-style: preserve-3d;
   will-change: transform;
   box-shadow:
     0 0 0 1px rgb(255 255 255 / 0.08),
@@ -332,30 +330,31 @@
   transition: opacity 200ms ease;
 }
 
-/* Pure text Open action — hidden by default so flanking cards stay clean; reveals on center card hover/focus */
+/* Pure text Open action — generous top-right hitbox (~84x42px) so clicks always register even while tilting */
 .fan-card-open {
   position: absolute;
-  top: 9px;
-  right: 11px;
-  z-index: 5;
+  top: 0;
+  right: 0;
+  z-index: 10;
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  padding: 3px 4px;
-  border-radius: 6px;
+  padding: 12px 13px 16px 22px;
+  border-radius: 0 14px 0 12px;
   background: transparent;
   border: 0;
+  cursor: pointer;
   font-family: var(--font-body);
-  font-size: 0.75rem;
+  font-size: 0.76rem;
   font-weight: 600;
   letter-spacing: 0.01em;
   line-height: 1;
-  color: rgb(255 255 255 / 0.92);
+  color: rgb(255 255 255 / 0.94);
   text-decoration: none;
   text-shadow: 0 1px 8px rgb(0 0 0 / 0.9), 0 0 14px rgb(0 0 0 / 0.75);
   opacity: 0;
   pointer-events: none;
-  transition: opacity 200ms ease, color 140ms ease, scale 120ms ease-out, text-shadow 140ms ease;
+  transition: opacity 200ms ease, color 140ms ease, text-shadow 140ms ease;
 }
 
 .fan-card.is-center:hover .fan-card-top-scrim,
@@ -395,13 +394,9 @@
     0 0 12px color-mix(in oklab, var(--card-accent, #c4b5fd) 70%, #ffffff);
 }
 
-.fan-card-open:active {
-  scale: 0.95;
-}
-
 .fan-card-open:focus-visible {
   outline: 2px solid #c4b5fd;
-  outline-offset: 2px;
+  outline-offset: -4px;
 }
 
 .fan-card-open:hover .fan-card-open-icon,
@@ -800,8 +795,7 @@
   }
 
   .fan-card-open {
-    top: 7px;
-    right: 9px;
+    padding: 10px 11px 14px 18px;
     font-size: 0.72rem;
   }
 
