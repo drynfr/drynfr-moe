@@ -67,22 +67,47 @@ class SakugaSegmented extends fx.Base {
 
     this.btns.forEach((b, i) => b.addEventListener('click', () => this.select(i)));
 
+    // Re-sync thumb position whenever bar becomes visible (e.g. mobile->desktop resize) or fonts finish loading
+    if (typeof ResizeObserver === 'function') {
+      this._ro = new ResizeObserver(() => {
+        if (!this.dash && this.btns?.[this.idx]?.offsetWidth > 0) {
+          this.snapThumb(this.idx);
+        }
+      });
+      this._ro.observe(this.bar);
+    }
+    document.fonts?.ready?.then(() => {
+      if (!this.dash && this.btns?.[this.idx]?.offsetWidth > 0) {
+        this.snapThumb(this.idx);
+      }
+    });
+
     requestAnimationFrame(() => this.snapThumb(this.idx));
     this.snapThumb(this.idx);
   }
 
   setLabels(labels) {
     if (!Array.isArray(labels) || !this.btns) return;
+    let changed = false;
     labels.forEach((lbl, i) => {
-      if (this.btns[i]) this.btns[i].textContent = lbl;
+      if (this.btns[i] && this.btns[i].textContent !== lbl) {
+        this.btns[i].textContent = lbl;
+        changed = true;
+      }
     });
-    requestAnimationFrame(() => this.snapThumb(this.idx));
+    if (changed) {
+      requestAnimationFrame(() => {
+        if (!this.dash && this.btns?.[this.idx]?.offsetWidth > 0) {
+          this.snapThumb(this.idx);
+        }
+      });
+    }
   }
 
   metrics(i) {
     const b = this.btns[i];
-    if (!b) return { x: 0, w: 52 };
-    return { x: b.offsetLeft - 5, w: b.offsetWidth || 52 };
+    if (!b || !b.offsetWidth) return null;
+    return { x: b.offsetLeft - 5, w: b.offsetWidth };
   }
 
   // Draw crisp rounded pill OR aerodynamic pointed bullet torpedo facing dir (+1 right, -1 left)!
@@ -115,6 +140,7 @@ class SakugaSegmented extends fx.Base {
 
   snapThumb(i) {
     const m = this.metrics(i);
+    if (!m) return;
     this.tx.x = this.tx.to = m.x;
     this.tw.x = this.tw.to = m.w;
     this.thumb.style.width = `${m.w}px`;
@@ -130,8 +156,8 @@ class SakugaSegmented extends fx.Base {
     const dir = i > prev ? 1 : -1;
     const fromRect = at(this.btns[prev]);
     const toRect = at(this.btns[i]);
-    const mFrom = this.metrics(prev);
-    const mTo = this.metrics(i);
+    const mFrom = this.metrics(prev) || { x: 0, w: 52 };
+    const mTo = this.metrics(i) || { x: 0, w: 52 };
     this.btns.forEach((b, q) => b.setAttribute('aria-pressed', String(q === i)));
 
     // Beat 2: AERODYNAMIC BULLET LAUNCH! Pointed torpedo silhouette + twin crisp heel dust puffs + シュンッ!

@@ -14,11 +14,12 @@ class SakugaSlider extends fx.Base {
   static observedAttributes = ['value', 'min', 'max', 'step', 'disabled', 'label', 'unit'];
   static css = `
     :host { margin: 30px 0 0; }
-    .sld { position: relative; width: var(--sk-slider-width, 230px); max-width: 100%; height: 46px; }
-    .trk { position: absolute; left: 0; right: 0; top: 16px; height: 14px; border: var(--sk-bw) solid var(--sk-ink); border-radius: 7px; background: var(--sk-card); overflow: hidden; }
-    .trk i { display: block; height: 100%; width: calc(var(--v, 0) * 100% + 6px); max-width: 100%; background: var(--sk-pri); }
-    .th { position: absolute; top: 9px; left: 0; width: 28px; height: 28px; border-radius: 50%; background: #fff; border: var(--sk-bw) solid var(--sk-ink); will-change: transform; }
-    .val { position: absolute; top: -30px; left: -9px; min-width: 46px; padding: 3px 4px; border: 2.6px solid var(--sk-ink); border-radius: 9px; background: var(--sk-card); text-align: center; font: 800 13px/1.1 -apple-system, "Segoe UI", system-ui, sans-serif; white-space: nowrap; transform-origin: 50% 160%; will-change: transform; }
+    .sld { position: relative; width: var(--sk-slider-width, 230px); max-width: 100%; height: var(--sk-slider-h, 46px); }
+    .trk { position: absolute; left: 0; right: 0; top: calc((var(--sk-slider-h, 46px) - var(--sk-track-h, 14px)) / 2); height: var(--sk-track-h, 14px); border: var(--sk-bw) solid var(--sk-ink); border-radius: 999px; background: var(--sk-card); overflow: hidden; }
+    .trk i { display: block; height: 100%; width: calc(var(--v, 0) * 100% + var(--sk-thumb, 28px) * 0.22); max-width: 100%; background: var(--sk-pri); }
+    .th { position: absolute; top: calc((var(--sk-slider-h, 46px) - var(--sk-thumb, 28px)) / 2); left: 0; width: var(--sk-thumb, 28px); height: var(--sk-thumb, 28px); border-radius: 50%; background: #fff; border: var(--sk-bw) solid var(--sk-ink); will-change: transform; }
+    .val { position: absolute; top: calc((var(--sk-slider-h, 46px) - var(--sk-thumb, 28px)) / 2 - 39px); left: calc((var(--sk-thumb, 28px) - 46px) / 2); min-width: 46px; padding: 3px 4px; border: 2.6px solid var(--sk-ink); border-radius: 9px; background: var(--sk-card); text-align: center; font: 800 13px/1.1 -apple-system, "Segoe UI", system-ui, sans-serif; white-space: nowrap; transform-origin: 50% 160%; will-change: transform, opacity; opacity: 0; pointer-events: none; transition: opacity 180ms ease; }
+    .val.is-shown { opacity: 1; }
     .val::after { content: ""; position: absolute; left: 50%; top: 100%; margin-left: -5px; border: 5px solid transparent; border-top: 7px solid var(--sk-ink); }
     input { position: absolute; inset: -8px 0; width: 100%; height: calc(100% + 16px); margin: 0; opacity: 0; cursor: ew-resize; }
     input:disabled { cursor: not-allowed; } :host([disabled]) .sld { opacity: .5; }
@@ -46,8 +47,28 @@ class SakugaSlider extends fx.Base {
   setup() {
     const box = this.box = this.$('.sld'), r = this.r = this.$('input'); this.th = this.$('.th'); this.val = this.$('.val');
     this.s = new Spring(0, 420, 30); this.sync(); this.s.x = this.s.to; this.acc = 0; this.peak = 0; this.said = 0; this.t = 0;
-    r.addEventListener('input', () => this.sync());
+    this._valTimer = null;
+    this._holding = false;
+    const showVal = (hold = false) => {
+      if (hold) this._holding = true;
+      this.val.classList.add('is-shown');
+      clearTimeout(this._valTimer);
+      if (!this._holding) {
+        this._valTimer = setTimeout(() => this.val.classList.remove('is-shown'), 1000);
+      }
+    };
+    const releaseVal = () => {
+      this._holding = false;
+      clearTimeout(this._valTimer);
+      this._valTimer = setTimeout(() => this.val.classList.remove('is-shown'), 1000);
+    };
+    r.addEventListener('pointerdown', () => showVal(true));
+    r.addEventListener('pointerup', releaseVal);
+    r.addEventListener('pointercancel', releaseVal);
+    r.addEventListener('keydown', () => showVal(false));
+    r.addEventListener('input', () => { this.sync(); showVal(this._holding); });
     r.addEventListener('change', () => {
+      releaseVal();
       const c = at(this.th), dir = Math.sign(this.peak) || 1;
       if (Math.abs(this.peak) > 1.3) { slash(c.x + dir * 34, c.y, { len: 150, ang: dir > 0 ? 0 : Math.PI, thick: 12, life: 0.5, col: '#b8b3ff' }); burst(c.x + dir * 4, c.y, { r: 24, spikes: 11, life: 0.28 }); shards(c.x + dir * 10, c.y, { n: 4, size: 4, dir: dir > 0 ? 0 : Math.PI, arc: 2.4 }); ticks(c.x + dir * 52, c.y - 30, { dir: dir > 0 ? -0.6 : -2.5, n: 3, r: 4, len: 10 });
         later(520, () => { puff(c.x - dir * 60, c.y - 34, { size: 11, n: 4, vy: -10, life: 0.8 }); puff(c.x - dir * 22, c.y - 22, { size: 6, n: 3, vy: -8, life: 0.6 }); wob(c.x - dir * 82, c.y - 34, { dir: -1, r: 9 }); }); }
@@ -56,7 +77,7 @@ class SakugaSlider extends fx.Base {
     });
   }
   frame(dt) {
-    this.t += dt; const W = this.box.clientWidth - 28, x = this.s.step(dt), v = this.s.v, st = 1 + Math.min(1.5, Math.abs(v) * 0.3);
+    this.t += dt; const tw = this.th.offsetWidth || 28, W = Math.max(0, this.box.clientWidth - tw), x = this.s.step(dt), v = this.s.v, st = 1 + Math.min(1.5, Math.abs(v) * 0.3);
     this.th.style.transformOrigin = v > 0 ? '100% 50%' : '0 50%'; this.th.style.transform = `translateX(${x * W}px) scale(${st}, ${1 / Math.sqrt(st)})`;
     this.val.style.transform = `translateX(${x * W - (this.val.offsetWidth - 46) / 2}px) rotate(${clamp(-v * 5, -14, 14)}deg)`; this.box.style.setProperty('--v', clamp(x));
     if (Math.abs(v) > Math.abs(this.peak)) this.peak = v; else this.peak *= 0.96;

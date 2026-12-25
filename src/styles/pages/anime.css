@@ -9,20 +9,108 @@
   gap: 32px;
 }
 
-/* ---------- Favorites Fanned Curved Carousel Stage ---------- */
+@property --fav-accent {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #8b5cf6;
+}
+
+/* ---------- Favorites Fanned Curved Carousel Stage (drynfr-ui: theme-moe focal) ---------- */
 .carousel-stage {
+  --fav-accent: #8b5cf6;
   position: relative;
+  isolation: isolate;
   height: 490px;
   border-radius: var(--radius-xl);
-  border: 1px solid var(--border-default);
-  background-color: #0c0c0e;
-  background-image:
-    linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
-  background-size: 56px 56px;
+  border: 1px solid transparent;
+  background:
+    radial-gradient(
+      88% 72% at 96% 0%,
+      color-mix(in oklab, var(--fav-accent) 26%, transparent),
+      transparent 58%
+    ) padding-box,
+    radial-gradient(50% 45% at 100% 0%, rgb(255 255 255 / 0.065), transparent 52%) padding-box,
+    linear-gradient(180deg, #14131c 0%, #0b0b10 100%) padding-box,
+    linear-gradient(
+      208deg,
+      color-mix(in oklab, var(--fav-accent) 36%, rgb(255 255 255 / 0.34)) 0%,
+      color-mix(in oklab, var(--fav-accent) 28%, rgb(255 255 255 / 0.14)) 20%,
+      rgb(255 255 255 / 0.07) 50%,
+      rgb(255 255 255 / 0.04) 100%
+    ) border-box;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.14),
+    0 2px 4px rgb(0 0 0 / 0.35),
+    0 24px 44px -22px rgb(0 0 0 / 0.85);
+  transition: --fav-accent var(--dur-moe, 0.5s) var(--ease-moe, cubic-bezier(0.55, 0.01, 0.27, 0.91));
   overflow: hidden;
   user-select: none;
   touch-action: pan-y;
+}
+
+/* Dynamic shader background light synced to active favorite anime theme */
+.carousel-ambient {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      52% 64% at 50% 56%,
+      color-mix(in oklab, var(--fav-accent) 30%, transparent) 0%,
+      color-mix(in oklab, var(--fav-accent) 12%, transparent) 42%,
+      transparent 76%
+    ),
+    radial-gradient(
+      42% 52% at 86% 14%,
+      color-mix(in oklab, var(--fav-accent) 22%, transparent) 0%,
+      transparent 70%
+    );
+}
+
+/* Signature texture: manga screentone halftone fading from top-right light source */
+.carousel-stage::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    radial-gradient(circle, rgb(255 255 255 / 0.095) 1.2px, transparent 1.4px),
+    radial-gradient(
+      circle,
+      color-mix(in oklab, var(--fav-accent) 55%, rgb(255 255 255 / 0.14)) 0.95px,
+      transparent 1.15px
+    );
+  background-size: 9px 9px, 9px 9px;
+  background-position: 0 0, 4.5px 4.5px;
+  -webkit-mask-image: radial-gradient(ellipse 68% 76% at 95% 6%, #000 0%, rgb(0 0 0 / 0.52) 42%, transparent 78%);
+  mask-image: radial-gradient(ellipse 68% 76% at 95% 6%, #000 0%, rgb(0 0 0 / 0.52) 42%, transparent 78%);
+}
+
+/* Lighting motif: two-step anime cel-shade light plane aligned to top-right source */
+.carousel-stage::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    212deg,
+    color-mix(in oklab, var(--fav-accent) 16%, rgb(255 255 255 / 0.07)) 0%,
+    color-mix(in oklab, var(--fav-accent) 16%, rgb(255 255 255 / 0.07)) 15.5%,
+    rgb(255 255 255 / 0.036) 15.7%,
+    rgb(255 255 255 / 0.036) 31%,
+    transparent 31.2%
+  );
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, rgb(0 0 0 / 0.7) 55%, transparent 92%);
+  mask-image: linear-gradient(to bottom, #000 0%, rgb(0 0 0 / 0.7) 55%, transparent 92%);
+}
+
+@media (forced-colors: active) {
+  .carousel-stage {
+    border-color: CanvasText;
+  }
 }
 
 .carousel-top {
@@ -43,41 +131,10 @@
   color: var(--text-primary);
 }
 
-.carousel-controls {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.carousel-hint {
-  font-family: var(--font-mono);
-  font-size: 0.74rem;
-  color: var(--text-muted);
-}
-
-.carousel-nav-btn {
-  width: 34px;
-  height: 34px;
-  border-radius: 999px;
-  border: 1px solid var(--border-strong);
-  background: rgba(23, 23, 26, 0.85);
-  color: var(--text-primary);
-  font-size: 0.9rem;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  transition: border-color 140ms ease, background-color 140ms ease;
-}
-
-.carousel-nav-btn:hover {
-  border-color: var(--accent-violet);
-  background: var(--accent-violet-soft);
-}
-
 .carousel-deck {
   position: absolute;
   inset: 0;
+  z-index: 2;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -88,38 +145,167 @@
   cursor: grabbing;
 }
 
+/* Outer card owns carousel arc positioning & 3D perspective */
 .fan-card {
   position: absolute;
   width: 236px;
   height: 334px;
-  border-radius: 8px;
-  overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: #1a1a22;
-  box-shadow: 0 22px 48px rgba(0, 0, 0, 0.65);
+  border: 0;
+  background: transparent;
+  overflow: visible;
+  perspective: 900px;
   transform-origin: center 75%;
   will-change: transform, opacity;
   transition:
-    transform 420ms cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 360ms ease,
-    border-color 220ms ease,
-    box-shadow 220ms ease;
+    transform var(--dur-moe, 0.5s) var(--ease-moe, cubic-bezier(0.55, 0.01, 0.27, 0.91)),
+    opacity var(--dur-moe, 0.5s) var(--ease-moe, cubic-bezier(0.55, 0.01, 0.27, 0.91));
   cursor: pointer;
+}
+
+/* Keep direct pointer drag immediate, then glide smoothly on release */
+.carousel-deck.is-dragging .fan-card {
+  transition: none;
+}
+
+/* Dedicated float layer pauses in place on hover so card never snaps vertically */
+.fan-card-float {
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  will-change: translate;
+  transition: translate var(--dur-moe, 0.5s) var(--ease-moe, cubic-bezier(0.55, 0.01, 0.27, 0.91));
+}
+
+/* Inner card owns smooth blurred shader edge and 3D cursor tilt */
+.fan-card-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #121218;
+  transform-style: preserve-3d;
+  will-change: transform;
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.08),
+    0 18px 40px -10px rgb(0 0 0 / 0.68);
+  transition:
+    transform var(--dur-moe, 0.5s) var(--ease-moe, cubic-bezier(0.55, 0.01, 0.27, 0.91)),
+    box-shadow var(--dur-moe, 0.5s) var(--ease-moe, cubic-bezier(0.55, 0.01, 0.27, 0.91));
+}
+
+/* Soft shader-diffused edge halo on center card (replaces hard solid border) */
+.fan-card.is-center .fan-card-inner {
+  box-shadow:
+    0 0 0 1px color-mix(in oklab, var(--card-accent, #8b5cf6) 24%, rgb(255 255 255 / 0.16)),
+    0 0 26px -2px color-mix(in oklab, var(--card-accent, #8b5cf6) 46%, transparent),
+    0 0 58px -12px color-mix(in oklab, var(--card-accent, #8b5cf6) 28%, transparent),
+    0 28px 60px -12px rgb(0 0 0 / 0.88);
+}
+
+/* Smooth inner edge light feather & subtle cel-shade corner catch */
+.fan-card.is-center .fan-card-inner::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  border-radius: inherit;
+  box-shadow:
+    inset 0 0 20px -4px color-mix(in oklab, var(--card-accent, #8b5cf6) 26%, rgb(255 255 255 / 0.12)),
+    inset 0 1px 1px rgb(255 255 255 / 0.24);
+}
+
+@keyframes fav-float {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -6px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fan-card.is-center .fan-card-float {
+    animation: fav-float 3.8s ease-in-out infinite;
+  }
+
+  .fan-card.is-center.is-tilting .fan-card-float {
+    animation-play-state: paused;
+  }
+}
+
+/* Real-time 3D perspective tilt following mouse cursor on desktop hover (zero ease-in lag) */
+.fan-card.is-center.is-tilting .fan-card-inner {
+  transform: rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg)) scale(1.028);
+  transition:
+    transform 45ms linear,
+    box-shadow 180ms ease-out;
+  box-shadow:
+    0 0 0 1px color-mix(in oklab, var(--card-accent, #8b5cf6) 36%, rgb(255 255 255 / 0.24)),
+    0 0 34px 0px color-mix(in oklab, var(--card-accent, #8b5cf6) 54%, transparent),
+    0 0 68px -10px color-mix(in oklab, var(--card-accent, #8b5cf6) 32%, transparent),
+    0 34px 66px -12px rgb(0 0 0 / 0.9);
+}
+
+/* Dynamic cursor-tracking specular shader glare */
+.fan-card-glare {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    circle 150px at var(--glare-x, 50%) var(--glare-y, 50%),
+    rgb(255 255 255 / 0.22) 0%,
+    color-mix(in oklab, var(--card-accent, #8b5cf6) 14%, transparent) 45%,
+    transparent 75%
+  );
+  transition: opacity 180ms ease-out;
+}
+
+.fan-card.is-center.is-tilting .fan-card-glare {
+  opacity: 1;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .fan-card {
     transition: opacity 160ms ease;
   }
+
+  .fan-card-float {
+    animation: none !important;
+  }
+
+  .fan-card-inner {
+    transform: none !important;
+    transition: box-shadow 160ms ease;
+  }
+
+  .fan-card-open,
+  .anime-card,
+  .anime-cover-box img,
+  .watchlist-tab {
+    transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+  }
+
+  .fan-card-open:hover,
+  .fan-card-open:active,
+  .anime-card:hover,
+  .anime-card:active,
+  .anime-card:hover .anime-cover-box img,
+  .watchlist-tab:active {
+    translate: none;
+    transform: none;
+    scale: none;
+  }
 }
 
-.fan-card.is-center {
-  border-color: rgba(255, 255, 255, 0.28);
-  box-shadow: 0 28px 64px rgba(0, 0, 0, 0.82);
-}
-
-.fan-card.is-center:hover {
-  border-color: var(--accent-violet);
+@media (forced-colors: active) {
+  .fan-card.is-center .fan-card-inner {
+    outline: 2px solid Highlight;
+  }
 }
 
 .fan-card-img {
@@ -129,31 +315,74 @@
   pointer-events: none;
 }
 
+/* Smooth top-right black corner gradient — revealed only with Open on center card hover/focus (or touch center) */
+.fan-card-top-scrim {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 86px;
+  z-index: 3;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    ellipse 86% 88% at 100% 0%,
+    rgb(8 8 12 / 0.82) 0%,
+    rgb(8 8 12 / 0.42) 48%,
+    transparent 86%
+  );
+  transition: opacity 200ms ease;
+}
+
+/* Pure text Open action — hidden by default so flanking cards stay clean; reveals on center card hover/focus */
 .fan-card-open {
   position: absolute;
-  top: 10px;
-  right: 10px;
+  top: 9px;
+  right: 11px;
   z-index: 5;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 5px 10px;
-  border-radius: 999px;
-  background: rgba(12, 12, 14, 0.72);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  gap: 3px;
+  padding: 3px 4px;
+  border-radius: 6px;
+  background: transparent;
+  border: 0;
+  font-family: var(--font-body);
   font-size: 0.75rem;
-  font-weight: 500;
+  font-weight: 600;
+  letter-spacing: 0.01em;
   line-height: 1;
-  color: rgba(255, 255, 255, 0.78);
+  color: rgb(255 255 255 / 0.92);
   text-decoration: none;
-  transition: color 150ms ease, background-color 150ms ease, border-color 150ms ease;
+  text-shadow: 0 1px 8px rgb(0 0 0 / 0.9), 0 0 14px rgb(0 0 0 / 0.75);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 200ms ease, color 140ms ease, scale 120ms ease-out, text-shadow 140ms ease;
+}
+
+.fan-card.is-center:hover .fan-card-top-scrim,
+.fan-card.is-center:focus-within .fan-card-top-scrim {
+  opacity: 1;
+}
+
+.fan-card.is-center:hover .fan-card-open,
+.fan-card.is-center:focus-within .fan-card-open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+@media (hover: none) {
+  .fan-card.is-center .fan-card-top-scrim,
+  .fan-card.is-center .fan-card-open {
+    opacity: 1;
+  }
+
+  .fan-card.is-center .fan-card-open {
+    pointer-events: auto;
+  }
 }
 
 .fan-card-open-icon {
-  width: 14px;
-  height: 14px;
+  width: 13px;
+  height: 13px;
   flex-shrink: 0;
   transition: transform 150ms ease;
 }
@@ -161,8 +390,18 @@
 .fan-card-open:hover,
 .fan-card-open:focus-visible {
   color: #ffffff;
-  background: rgba(12, 12, 14, 0.9);
-  border-color: rgba(139, 92, 246, 0.7);
+  text-shadow:
+    0 1px 8px rgb(0 0 0 / 0.95),
+    0 0 12px color-mix(in oklab, var(--card-accent, #c4b5fd) 70%, #ffffff);
+}
+
+.fan-card-open:active {
+  scale: 0.95;
+}
+
+.fan-card-open:focus-visible {
+  outline: 2px solid #c4b5fd;
+  outline-offset: 2px;
 }
 
 .fan-card-open:hover .fan-card-open-icon,
@@ -176,38 +415,46 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-family: var(--font-mono);
-  font-size: 0.78rem;
-  color: rgba(255, 255, 255, 0.55);
+  font-family: var(--font-display);
+  font-size: 0.84rem;
+  color: rgba(255, 255, 255, 0.58);
 }
 
 .fan-card-overlay {
   position: absolute;
   inset: auto 0 0 0;
-  padding: 52px 14px 14px;
-  background: linear-gradient(to top, rgba(9, 9, 11, 0.94) 15%, rgba(9, 9, 11, 0.55) 60%, transparent 100%);
+  z-index: 3;
+  padding: 58px 14px 14px;
+  background: linear-gradient(to top, rgb(8 8 12 / 0.95) 20%, rgb(8 8 12 / 0.58) 62%, transparent 100%);
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 4px;
 }
 
 .fan-card-title {
   margin: 0;
-  font-family: var(--font-mono);
-  font-size: 0.92rem;
+  font-family: var(--font-display);
+  font-size: 0.96rem;
   font-weight: 700;
+  letter-spacing: -0.02em;
   color: #f4f4f5;
-  line-height: 1.25;
+  line-height: 1.22;
+  text-shadow: 0 1px 6px rgb(0 0 0 / 0.7);
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
 
-.fan-card-meta {
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  color: #a1a1aa;
+/* Refined release year placed cleanly beneath the title */
+.fan-card-year {
+  font-family: var(--font-body);
+  font-size: 0.74rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: rgb(228 228 236 / 0.78);
 }
 
 .carousel-dots {
@@ -227,17 +474,31 @@
   border-radius: 999px;
   border: 0;
   padding: 0;
-  background: rgba(255, 255, 255, 0.25);
+  background: rgb(255 255 255 / 0.3);
   cursor: pointer;
-  transition: width 220ms ease, background-color 220ms ease;
+  transition: width 220ms ease, background-color 220ms ease, box-shadow 180ms ease;
+}
+
+.carousel-dot:hover {
+  background: rgb(255 255 255 / 0.55);
+}
+
+.carousel-dot:focus-visible {
+  outline: 2px solid #c4b5fd;
+  outline-offset: 2px;
 }
 
 .carousel-dot.active {
   width: 22px;
-  background: var(--accent-violet);
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--fav-accent) 45%, #c4b5fd) 0%,
+    color-mix(in oklab, var(--fav-accent) 60%, var(--accent-violet)) 100%
+  );
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.42);
 }
 
-/* ---------- Watchlist Section (Ongoing & Watching ONLY) ---------- */
+/* ---------- Watchlist Section (drynfr-ui: raised elevation tier) ---------- */
 .watchlist-section {
   display: flex;
   flex-direction: column;
@@ -257,12 +518,37 @@
   font-family: var(--font-display);
   font-size: 1.4rem;
   font-weight: 700;
+  letter-spacing: -0.02em;
 }
 
 .watchlist-sub {
-  margin: 3px 0 0;
+  margin: 4px 0 0;
   font-size: 0.84rem;
   color: var(--text-secondary);
+}
+
+.watchlist-sub-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-secondary);
+  transition: color 150ms ease;
+}
+
+.watchlist-sub-link:hover,
+.watchlist-sub-link:focus-visible {
+  color: var(--accent-violet-hi);
+}
+
+.watchlist-sub-arrow {
+  display: inline-block;
+  font-size: 0.8rem;
+  transition: transform 150ms ease;
+}
+
+.watchlist-sub-link:hover .watchlist-sub-arrow,
+.watchlist-sub-link:focus-visible .watchlist-sub-arrow {
+  transform: translate(2px, -2px);
 }
 
 .watchlist-tabs {
@@ -271,8 +557,11 @@
   gap: 4px;
   padding: 4px;
   border-radius: var(--radius-md);
-  background: var(--bg-surface);
-  border: 1px solid var(--border-default);
+  background: #131318;
+  border: 1px solid rgb(255 255 255 / 0.1);
+  box-shadow:
+    inset 0 1px 3px rgb(0 0 0 / 0.55),
+    0 1px 0 rgb(255 255 255 / 0.05);
 }
 
 .watchlist-tab {
@@ -287,55 +576,130 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  transition: background-color 140ms ease, color 140ms ease;
+  transition: background 140ms ease, color 140ms ease, box-shadow 140ms ease, scale 120ms ease-out;
+}
+
+.watchlist-tab:hover:not(.active) {
+  color: var(--text-primary);
+  background: rgb(255 255 255 / 0.06);
+}
+
+.watchlist-tab:active {
+  scale: 0.97;
+}
+
+.watchlist-tab:focus-visible {
+  outline: 2px solid #c4b5fd;
+  outline-offset: 2px;
 }
 
 .watchlist-tab.active {
-  background: var(--accent-violet);
+  background: linear-gradient(180deg, #9567fb 0%, #7c3aed 100%);
   color: #ffffff;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.32),
+    inset 0 -1px 0 rgb(0 0 0 / 0.28),
+    0 4px 12px -4px rgb(124 58 237 / 0.65);
 }
 
 .watchlist-tab-count {
   font-family: var(--font-mono);
   font-size: 0.74rem;
-  opacity: 0.85;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.88;
 }
 
 .watchlist-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 16px;
 }
 
 .anime-card {
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 12px;
+  gap: 11px;
+  padding: 11px;
   border-radius: var(--radius-lg);
-  background: var(--bg-surface);
-  border: 1px solid var(--border-default);
-  transition: border-color 160ms ease, transform 160ms ease;
+  border: 1px solid transparent;
+  background:
+    radial-gradient(90% 60% at 100% 0%, rgb(255 255 255 / 0.04), transparent 55%) padding-box,
+    var(--surface-raised-bg) padding-box,
+    var(--surface-raised-border) border-box;
+  box-shadow: var(--surface-raised-shadow);
+  transition:
+    translate var(--dur-moe, 0.75s) var(--ease-moe, cubic-bezier(0.75, 0.2, 0.5, 1)),
+    background var(--dur-moe, 0.75s) var(--ease-moe, cubic-bezier(0.75, 0.2, 0.5, 1)),
+    box-shadow var(--dur-moe, 0.75s) var(--ease-moe, cubic-bezier(0.75, 0.2, 0.5, 1));
 }
 
 .anime-card:hover {
-  border-color: var(--accent-violet-border);
-  transform: translateY(-2px);
+  translate: 0 -3px;
+  background:
+    radial-gradient(
+      95% 65% at 100% 0%,
+      color-mix(in oklab, var(--item-accent, #8b5cf6) 16%, transparent),
+      transparent 58%
+    ) padding-box,
+    linear-gradient(180deg, #1f1e28 0%, #17171e 100%) padding-box,
+    linear-gradient(
+      208deg,
+      color-mix(in oklab, var(--item-accent, #8b5cf6) 46%, rgb(255 255 255 / 0.28)) 0%,
+      rgb(255 255 255 / 0.09) 48%,
+      rgb(255 255 255 / 0.05) 100%
+    ) border-box;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.14),
+    0 8px 18px -6px rgb(0 0 0 / 0.55),
+    0 20px 32px -20px color-mix(in oklab, var(--item-accent, #8b5cf6) 36%, rgb(0 0 0 / 0.85));
 }
 
+.anime-card:active {
+  translate: 0 0;
+}
+
+.anime-card:focus-visible {
+  outline: 2px solid var(--accent-violet-hi);
+  outline-offset: 2px;
+}
+
+@media (forced-colors: active) {
+  .anime-card,
+  .watchlist-tabs {
+    border-color: CanvasText;
+  }
+}
+
+/* Portrait cover aspect ratio matching AniList & Favorites cards (236:334) */
 .anime-cover-box {
   position: relative;
   width: 100%;
-  aspect-ratio: 16 / 10;
-  border-radius: var(--radius-sm);
+  aspect-ratio: 236 / 334;
+  border-radius: 10px;
   overflow: hidden;
   background: var(--bg-subtle);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+}
+
+.anime-cover-box::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.16);
 }
 
 .anime-cover-box img {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  transition: transform var(--dur-moe, 0.75s) var(--ease-moe, cubic-bezier(0.75, 0.2, 0.5, 1));
+}
+
+.anime-card:hover .anime-cover-box img {
+  transform: scale(1.04);
 }
 
 .anime-card-body {
@@ -351,6 +715,7 @@
   font-family: var(--font-display);
   font-size: 0.96rem;
   font-weight: 700;
+  letter-spacing: -0.015em;
   color: var(--text-primary);
   display: -webkit-box;
   -webkit-line-clamp: 1;
@@ -362,14 +727,16 @@
   width: 100%;
   height: 5px;
   border-radius: 999px;
-  background: var(--bg-subtle);
+  background: rgb(255 255 255 / 0.08);
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.55);
   overflow: hidden;
 }
 
 .ep-bar-fill {
   height: 100%;
   border-radius: 999px;
-  background: var(--accent-violet);
+  background: linear-gradient(90deg, #7c3aed 0%, #a78bfa 100%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35);
 }
 
 .anime-card-foot {
@@ -378,6 +745,7 @@
   justify-content: space-between;
   font-family: var(--font-mono);
   font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
   color: var(--text-secondary);
 }
 
@@ -397,7 +765,13 @@
 }
 
 /* Responsive */
-@media (max-width: 1100px) {
+@media (max-width: 1180px) {
+  .watchlist-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 920px) {
   .watchlist-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -412,18 +786,28 @@
     padding: 16px 16px 0;
   }
 
-  .carousel-hint {
-    display: none;
-  }
-
   .fan-card {
     width: 184px;
     height: 262px;
   }
 
+  .fan-card-title {
+    font-size: 0.88rem;
+  }
+
+  .fan-card-year {
+    font-size: 0.7rem;
+  }
+
+  .fan-card-open {
+    top: 7px;
+    right: 9px;
+    font-size: 0.72rem;
+  }
+
   .watchlist-grid {
     grid-template-columns: 1fr;
-    gap: 8px;
+    gap: 10px;
   }
 
   .anime-card {
@@ -435,13 +819,13 @@
   }
 
   .anime-card:hover {
-    transform: none;
+    translate: none;
   }
 
   .anime-cover-box {
-    width: 54px;
-    height: 54px;
-    aspect-ratio: 1 / 1;
+    width: 52px;
+    height: auto;
+    aspect-ratio: 236 / 334;
     flex-shrink: 0;
     border-radius: var(--radius-sm);
   }

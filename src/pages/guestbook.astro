@@ -83,6 +83,8 @@ import { INITIAL_GUESTBOOK } from '../data/mockData';
 
   <script is:inline define:vars={{ INITIAL_GUESTBOOK }}>
     (() => {
+      if (window.__moeGuestbookBound) return;
+      window.__moeGuestbookBound = true;
       const STORAGE_KEY = 'moe_guestbook_entries_v1';
       let entries = [...INITIAL_GUESTBOOK];
 
@@ -323,13 +325,10 @@ import { INITIAL_GUESTBOOK } from '../data/mockData';
         }
       }
 
-      if (!window.__moeGuestbookBound) {
-        window.__moeGuestbookBound = true;
-        document.addEventListener('astro:page-load', initGuestbookPage);
-        window.addEventListener('moe:langchange', () => {
-          if (document.getElementById('gb-list')) renderEntries();
-        });
-      }
+      document.addEventListener('astro:page-load', initGuestbookPage);
+      window.addEventListener('moe:langchange', () => {
+        if (document.getElementById('gb-list')) renderEntries();
+      });
       initGuestbookPage();
     })();
   </script>

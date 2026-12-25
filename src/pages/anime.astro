@@ -14,12 +14,9 @@ import {
     <div class="anime-stack">
       <!-- Top Hero: Favorites Fanned Curved Sliding Carousel (gianmarcocavallo style) -->
       <section class="carousel-stage" aria-label="Favorite anime carousel">
+        <div class="carousel-ambient" aria-hidden="true"></div>
         <div class="carousel-top">
           <h1 class="carousel-title" data-i18n="anime.favorites.title">Favorites</h1>
-          <div class="carousel-controls">
-            <button id="fav-prev" class="carousel-nav-btn" type="button" aria-label="Previous favorite">‹</button>
-            <button id="fav-next" class="carousel-nav-btn" type="button" aria-label="Next favorite">›</button>
-          </div>
         </div>
 
         <div id="fav-deck" class="carousel-deck" tabindex="0" role="region" aria-roledescription="carousel"></div>
@@ -31,7 +28,17 @@ import {
         <div class="watchlist-header">
           <div>
             <h2 class="watchlist-title" data-i18n="anime.watchlist.title">Now watching</h2>
-            <p class="watchlist-sub" data-i18n="anime.watchlist.sub">Synced directly with anilist.co/user/drynfr</p>
+            <p class="watchlist-sub">
+              <a
+                class="watchlist-sub-link"
+                href="https://anilist.co/user/drynfr"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <span data-i18n="anime.watchlist.sub">From my AniList</span>
+                <span class="watchlist-sub-arrow" aria-hidden="true">↗</span>
+              </a>
+            </p>
           </div>
 
           <div class="watchlist-tabs" role="tablist" aria-label="Active AniList lists">
@@ -70,6 +77,10 @@ import {
     define:vars={{ ANILIST_USER, CURATED_FAVORITE_IDS, FALLBACK_FAVORITES, FALLBACK_ONGOING, FALLBACK_WATCHING }}
   >
     (() => {
+      // Singleton guard: BaseLayout re-executes inline scripts on swap, so never create duplicate closures/timers
+      if (window.__moeAnimeBound) return;
+      window.__moeAnimeBound = true;
+
       const CACHE_KEY = 'moe_anime_page_v3';
       const TTL_MS = 20 * 60 * 1000;
       const AUTO_SLIDE_MS = 3500;
@@ -82,26 +93,29 @@ import {
       };
       let activeTab = 'ongoing';
       let activeIdx = 0;
-      let autoSlideTimer = null;
       let isHoveringCarousel = false;
       let isDraggingCarousel = false;
       let cooldownUntil = 0;
+      let initializedDeckEl = null;
 
       function stopAutoSlide() {
-        if (autoSlideTimer !== null) {
-          clearTimeout(autoSlideTimer);
-          autoSlideTimer = null;
+        if (window.__moeFavAutoTimer != null) {
+          clearTimeout(window.__moeFavAutoTimer);
+          window.__moeFavAutoTimer = null;
         }
       }
 
       function scheduleAutoSlide(delayMs = AUTO_SLIDE_MS) {
         stopAutoSlide();
-        if (!document.getElementById('fav-deck')) return;
+        const deck = document.getElementById('fav-deck');
+        if (!deck || document.hidden) return;
         if (favorites.length <= 1 || isHoveringCarousel || isDraggingCarousel) return;
 
-        autoSlideTimer = setTimeout(() => {
-          autoSlideTimer = null;
-          if (!document.getElementById('fav-deck') || isHoveringCarousel || isDraggingCarousel) return;
+        window.__moeFavAutoTimer = setTimeout(() => {
+          window.__moeFavAutoTimer = null;
+          if (!document.getElementById('fav-deck') || document.hidden || isHoveringCarousel || isDraggingCarousel) {
+            return;
+          }
           setActive(activeIdx + 1);
           scheduleAutoSlide(AUTO_SLIDE_MS);
         }, delayMs);
@@ -137,28 +151,34 @@ import {
         deck.innerHTML = favorites
           .map(
             (item, i) => `
-          <article class="fan-card" data-index="${i}" style="background:${esc(item.accent || '#1e1e26')}">
-            <a
-              class="fan-card-open"
-              href="${esc(item.siteUrl)}"
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="${esc(openLabel)} ${esc(item.title)}"
-            >
-              <span data-i18n="anime.favorites.open">${esc(openLabel)}</span>
-              <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="fan-card-open-icon" aria-hidden="true">
-                <path d="M7 7h10v10"></path>
-                <path d="M7 17 17 7"></path>
-              </svg>
-            </a>
-            ${
-              item.cover
-                ? `<img class="fan-card-img" src="${esc(item.cover)}" alt="${esc(item.title)}" loading="eager" draggable="false" />`
-                : `<div class="fan-card-fallback">${esc(item.title)}</div>`
-            }
-            <div class="fan-card-overlay">
-              <h3 class="fan-card-title">${esc(item.title)}</h3>
-              <span class="fan-card-meta">${item.year ? esc(item.year) : 'Anime'}</span>
+          <article class="fan-card" data-index="${i}" style="--card-accent:${esc(item.accent || '#8b5cf6')}">
+            <div class="fan-card-float">
+              <div class="fan-card-inner">
+                <div class="fan-card-top-scrim" aria-hidden="true"></div>
+                <div class="fan-card-glare" aria-hidden="true"></div>
+                <a
+                  class="fan-card-open"
+                  href="${esc(item.siteUrl)}"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="${esc(openLabel)} ${esc(item.title)}"
+                >
+                  <span data-i18n="anime.favorites.open">${esc(openLabel)}</span>
+                  <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="fan-card-open-icon" aria-hidden="true">
+                    <path d="M7 7h10v10"></path>
+                    <path d="M7 17 17 7"></path>
+                  </svg>
+                </a>
+                ${
+                  item.cover
+                    ? `<img class="fan-card-img" src="${esc(item.cover)}" alt="${esc(item.title)}" loading="eager" draggable="false" />`
+                    : `<div class="fan-card-fallback">${esc(item.title)}</div>`
+                }
+                <div class="fan-card-overlay">
+                  <h3 class="fan-card-title">${esc(item.title)}</h3>
+                  ${item.year ? `<span class="fan-card-year">${esc(item.year)}</span>` : ''}
+                </div>
+              </div>
             </div>
           </article>`
           )
@@ -176,6 +196,10 @@ import {
           link.addEventListener('click', (e) => e.stopPropagation());
         });
 
+        const canHoverTilt =
+          window.matchMedia('(hover: hover) and (pointer: fine)').matches &&
+          !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
         deck.querySelectorAll('.fan-card').forEach((card) => {
           card.addEventListener('click', () => {
             if (deck.dataset.dragged === '1') return;
@@ -185,6 +209,32 @@ import {
               triggerInteractionCooldown();
             }
           });
+
+          if (canHoverTilt) {
+            card.addEventListener('pointermove', (e) => {
+              if (e.pointerType !== 'mouse' || isDraggingCarousel || !card.classList.contains('is-center')) return;
+              const rect = card.getBoundingClientRect();
+              if (!rect.width || !rect.height) return;
+              const nx = Math.max(-0.5, Math.min(0.5, (e.clientX - rect.left) / rect.width - 0.5));
+              const ny = Math.max(-0.5, Math.min(0.5, (e.clientY - rect.top) / rect.height - 0.5));
+              card.style.setProperty('--tilt-y', `${(nx * 18).toFixed(2)}deg`);
+              card.style.setProperty('--tilt-x', `${(-ny * 15).toFixed(2)}deg`);
+              card.style.setProperty('--glare-x', `${((nx + 0.5) * 100).toFixed(1)}%`);
+              card.style.setProperty('--glare-y', `${((ny + 0.5) * 100).toFixed(1)}%`);
+              card.classList.add('is-tilting');
+            });
+
+            const resetTilt = () => {
+              card.classList.remove('is-tilting');
+              card.style.removeProperty('--tilt-x');
+              card.style.removeProperty('--tilt-y');
+              card.style.removeProperty('--glare-x');
+              card.style.removeProperty('--glare-y');
+            };
+
+            card.addEventListener('pointerleave', resetTilt);
+            card.addEventListener('pointercancel', resetTilt);
+          }
         });
 
         dots.querySelectorAll('.carousel-dot').forEach((dot) => {
@@ -197,15 +247,45 @@ import {
         layoutCarousel();
       }
 
+      function computeCardPose(shifted, isMobile, stepX) {
+        const abs = Math.abs(shifted);
+        const tx = shifted * stepX;
+        // Diagonal arc matching gianmarcocavallo.com/playground/carousel/
+        const ty = abs * (isMobile ? 22 : 28) + shifted * (isMobile ? 26 : 36);
+        const rot = shifted * -16;
+        const scale = Math.max(0.8, 1 - abs * 0.08);
+        const opacity = abs > 2.3 ? 0 : Math.max(0.18, 1 - abs * 0.42);
+        const z = Math.round(20 - abs * 4);
+        return {
+          transform: `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) rotate(${rot.toFixed(1)}deg) scale(${scale.toFixed(3)})`,
+          opacity: opacity.toFixed(2),
+          zIndex: String(z),
+          pointerEvents: abs > 2.2 ? 'none' : 'auto',
+        };
+      }
+
+      function applyCardPose(card, pose) {
+        card.style.transform = pose.transform;
+        card.style.opacity = pose.opacity;
+        card.style.zIndex = pose.zIndex;
+        card.style.pointerEvents = pose.pointerEvents;
+      }
+
       function layoutCarousel(dragDelta = 0) {
+        const stage = document.querySelector('.carousel-stage');
         const deck = document.getElementById('fav-deck');
         const dots = document.getElementById('fav-dots');
         if (!deck) return;
+
+        if (stage && favorites[activeIdx]) {
+          stage.style.setProperty('--fav-accent', favorites[activeIdx].accent || '#8b5cf6');
+        }
 
         const isMobile = window.innerWidth <= 768;
         const stepX = isMobile ? 148 : 206;
         const cards = deck.querySelectorAll('.fan-card');
         const total = cards.length;
+        const wrappedMoves = [];
 
         cards.forEach((card, i) => {
           // Shortest circular offset for endless feel
@@ -214,21 +294,50 @@ import {
           if (offset < -total / 2) offset += total;
 
           const shifted = offset + dragDelta / stepX;
-          const abs = Math.abs(shifted);
-          const tx = shifted * stepX;
-          // Diagonal arc matching gianmarcocavallo.com/playground/carousel/
-          const ty = abs * (isMobile ? 22 : 28) + shifted * (isMobile ? 26 : 36);
-          const rot = shifted * -16;
-          const scale = Math.max(0.8, 1 - abs * 0.08);
-          const opacity = abs > 2.3 ? 0 : Math.max(0.18, 1 - abs * 0.42);
-          const z = Math.round(20 - abs * 4);
+          const isCenter = i === activeIdx;
+          const targetPose = computeCardPose(shifted, isMobile, stepX);
 
-          card.style.transform = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) rotate(${rot.toFixed(1)}deg) scale(${scale.toFixed(3)})`;
-          card.style.opacity = opacity.toFixed(2);
-          card.style.zIndex = String(z);
-          card.style.pointerEvents = abs > 2.2 ? 'none' : 'auto';
-          card.classList.toggle('is-center', i === activeIdx);
+          const prevRaw = card.dataset.offset;
+          const prevOffset = prevRaw !== undefined ? Number(prevRaw) : null;
+          const wrapped =
+            dragDelta === 0 && prevOffset !== null && total > 2 && Math.abs(offset - prevOffset) > total / 2;
+
+          if (wrapped) {
+            // Teleport invisibly to the incoming outer edge so cards never fly across the deck
+            const entryOffset = offset > prevOffset ? offset + 1 : offset - 1;
+            const entryPose = computeCardPose(entryOffset, isMobile, stepX);
+            card.style.transition = 'none';
+            applyCardPose(card, {
+              ...entryPose,
+              opacity: '0',
+              zIndex: '4',
+              pointerEvents: 'none',
+            });
+            wrappedMoves.push({ card, targetPose });
+          } else {
+            applyCardPose(card, targetPose);
+          }
+
+          if (dragDelta === 0) {
+            card.dataset.offset = String(offset);
+          }
+
+          card.classList.toggle('is-center', isCenter);
+          if (!isCenter) {
+            card.classList.remove('is-tilting');
+            card.style.removeProperty('--tilt-x');
+            card.style.removeProperty('--tilt-y');
+          }
         });
+
+        if (wrappedMoves.length > 0) {
+          // Single reflow commits hidden entry poses before gliding smoothly into place
+          void deck.offsetWidth;
+          wrappedMoves.forEach(({ card, targetPose }) => {
+            card.style.transition = '';
+            applyCardPose(card, targetPose);
+          });
+        }
 
         if (dots) {
           dots.querySelectorAll('.carousel-dot').forEach((d, i) => {
@@ -247,24 +356,9 @@ import {
       function bindCarouselEvents() {
         const stage = document.querySelector('.carousel-stage');
         const deck = document.getElementById('fav-deck');
-        const prevBtn = document.getElementById('fav-prev');
-        const nextBtn = document.getElementById('fav-next');
 
         if (!deck || deck.dataset.bound === '1') return;
         deck.dataset.bound = '1';
-
-        if (prevBtn) {
-          prevBtn.addEventListener('click', () => {
-            setActive(activeIdx - 1);
-            triggerInteractionCooldown();
-          });
-        }
-        if (nextBtn) {
-          nextBtn.addEventListener('click', () => {
-            setActive(activeIdx + 1);
-            triggerInteractionCooldown();
-          });
-        }
 
         if (stage) {
           stage.addEventListener('mouseenter', () => {
@@ -284,6 +378,7 @@ import {
         deck.addEventListener('pointerdown', (e) => {
           if (e.target && e.target.closest && e.target.closest('.fan-card-open')) return;
           isDraggingCarousel = true;
+          deck.classList.add('is-dragging');
           stopAutoSlide();
           startX = e.clientX;
           delta = 0;
@@ -301,6 +396,7 @@ import {
         const endDrag = () => {
           if (!isDraggingCarousel) return;
           isDraggingCarousel = false;
+          deck.classList.remove('is-dragging');
           if (delta < -45) {
             setActive(activeIdx + 1);
             triggerInteractionCooldown();
@@ -346,7 +442,12 @@ import {
 
         const dict = window.MoeApp ? window.MoeApp.getDict() : {};
         const epLbl = dict['anime.ep'] || 'Ep';
-        const items = lists[activeTab] || [];
+        const items = [...(lists[activeTab] || [])].sort((a, b) => {
+          const scoreA = Number(a.score) > 0 ? Number(a.score) : 0;
+          const scoreB = Number(b.score) > 0 ? Number(b.score) : 0;
+          if (scoreB !== scoreA) return scoreB - scoreA;
+          return String(a.title || '').localeCompare(String(b.title || ''), 'en', { sensitivity: 'base' });
+        });
 
         if (items.length === 0) {
           grid.innerHTML = `<div class="watchlist-empty">${esc(dict['anime.empty'] || 'No titles in this list right now.')}</div>`;
@@ -358,9 +459,9 @@ import {
             const total = item.episodes || 0;
             const pct = total > 0 ? Math.min(100, Math.round((item.progress / total) * 100)) : 35;
             const epText = total > 0 ? `${epLbl} ${item.progress} / ${total}` : `${epLbl} ${item.progress}`;
-            const scoreText = item.score > 0 ? `★ ${item.score}` : '—';
+            const scoreHtml = item.score > 0 ? `<span class="anime-score">★ ${esc(item.score)}</span>` : '';
             return `
-            <a class="anime-card" href="${esc(item.siteUrl)}" target="_blank" rel="noopener noreferrer">
+            <a class="anime-card" href="${esc(item.siteUrl)}" target="_blank" rel="noopener noreferrer" style="--item-accent:${esc(item.accent || '#8b5cf6')}">
               <div class="anime-cover-box" style="background:${esc(item.accent || '#222227')}">
                 ${item.cover ? `<img src="${esc(item.cover)}" alt="${esc(item.title)}" loading="lazy" />` : ''}
               </div>
@@ -369,7 +470,7 @@ import {
                 <div class="ep-bar"><div class="ep-bar-fill" style="width:${pct}%"></div></div>
                 <div class="anime-card-foot">
                   <span>${esc(epText)}</span>
-                  <span class="anime-score">${esc(scoreText)}</span>
+                  ${scoreHtml}
                 </div>
               </div>
             </a>`;
@@ -455,7 +556,7 @@ import {
                         seasonYear
                         episodes
                         title { userPreferred english romaji }
-                        coverImage { large color }
+                        coverImage { extraLarge large color }
                       }
                     }
                   }
@@ -489,7 +590,7 @@ import {
             (entries || []).map((e) => ({
               id: e.media.id,
               title: e.media.title?.english || e.media.title?.userPreferred || e.media.title?.romaji || 'Untitled',
-              cover: e.media.coverImage?.large || '',
+              cover: e.media.coverImage?.extraLarge || e.media.coverImage?.large || '',
               year: e.media.seasonYear || null,
               episodes: e.media.episodes || null,
               progress: e.progress || 0,
@@ -518,31 +619,48 @@ import {
       }
 
       function initAnimePage() {
-        if (!document.getElementById('fav-deck')) {
+        const deck = document.getElementById('fav-deck');
+        if (!deck) {
           stopAutoSlide();
+          initializedDeckEl = null;
           return;
         }
+        // Prevent double initialization on initial load (script run + astro:page-load firing on same DOM)
+        if (deck === initializedDeckEl) return;
+        initializedDeckEl = deck;
+
+        stopAutoSlide();
         isHoveringCarousel = false;
         isDraggingCarousel = false;
+        cooldownUntil = 0;
         buildCarousel();
         bindCarouselEvents();
         bindTabs();
         renderWatchlist();
         syncAniList();
-        scheduleAutoSlide(AUTO_SLIDE_MS);
+        // Wait past the 1.25s page loader before starting the auto-slide cadence
+        scheduleAutoSlide(AUTO_SLIDE_MS + 1400);
       }
 
-      if (!window.__moeAnimeBound) {
-        window.__moeAnimeBound = true;
-        document.addEventListener('astro:before-swap', stopAutoSlide);
-        document.addEventListener('astro:page-load', initAnimePage);
-        window.addEventListener('resize', () => {
-          if (document.getElementById('fav-deck')) layoutCarousel(0);
-        });
-        window.addEventListener('moe:langchange', () => {
-          if (document.getElementById('watchlist-grid')) renderWatchlist();
-        });
-      }
+      document.addEventListener('astro:before-swap', () => {
+        stopAutoSlide();
+        initializedDeckEl = null;
+      });
+      document.addEventListener('astro:page-load', initAnimePage);
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+          stopAutoSlide();
+        } else if (document.getElementById('fav-deck') && !isHoveringCarousel && !isDraggingCarousel) {
+          scheduleAutoSlide(AUTO_SLIDE_MS);
+        }
+      });
+      window.addEventListener('resize', () => {
+        if (document.getElementById('fav-deck')) layoutCarousel(0);
+      });
+      window.addEventListener('moe:langchange', () => {
+        if (document.getElementById('watchlist-grid')) renderWatchlist();
+      });
+
       initAnimePage();
     })();
   </script>

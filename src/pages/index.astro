@@ -52,14 +52,13 @@ import { ANILIST_USER, ANILIST_USER_ID, FALLBACK_ACTIVITIES, FALLBACK_STATS } fr
         </section>
 
         <!-- Currently Playing -->
-        <section class="bento-card" aria-label="Currently playing">
+        <section class="bento-card playing-card" aria-label="Currently playing">
           <h2 class="section-heading" data-i18n="home.playing.title">Currently playing</h2>
           <div class="playing-head">
             <div>
               <h3 class="playing-game">Arknights: Endfield</h3>
               <p class="playing-uid" data-i18n="home.playing.server">Asia · UID 4444713262</p>
             </div>
-            <span class="playing-lv">Lv. 60</span>
           </div>
         </section>
 
@@ -86,7 +85,24 @@ import { ANILIST_USER, ANILIST_USER_ID, FALLBACK_ACTIVITIES, FALLBACK_STATS } fr
               <strong data-i18n="home.guestbook.title">Guestbook</strong>
               <small data-i18n="home.guestbook.desc">Say hi or recommend an anime or song.</small>
             </div>
-            <span class="guestbook-cta-pill" data-i18n="home.guestbook.cta">Sign</span>
+            <span class="guestbook-cta-pill">
+              <svg
+                class="guestbook-cta-icon"
+                xmlns="http://www.w3.org/2000/svg"
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="currentColor"
+                aria-hidden="true"
+              >
+                <path
+                  fill-rule="evenodd"
+                  clip-rule="evenodd"
+                  d="M4.5 2h15A2.5 2.5 0 0 1 22 4.5v11a2.5 2.5 0 0 1-2.5 2.5h-4.1l-2.65 2.65a1.06 1.06 0 0 1-1.5 0L8.6 18H4.5A2.5 2.5 0 0 1 2 15.5v-11A2.5 2.5 0 0 1 4.5 2Zm2.75 5a1.25 1.25 0 1 0 0 2.5h4.5a1.25 1.25 0 1 0 0-2.5h-4.5Zm0 4.5a1.25 1.25 0 1 0 0 2.5h9.5a1.25 1.25 0 1 0 0-2.5h-9.5Z"
+                />
+              </svg>
+              <span data-i18n="home.guestbook.cta">Leave a note</span>
+            </span>
           </a>
         </section>
       </aside>
@@ -97,12 +113,17 @@ import { ANILIST_USER, ANILIST_USER_ID, FALLBACK_ACTIVITIES, FALLBACK_STATS } fr
         <section id="home-media-card" class="bento-card media-card" aria-label="Now listening">
           <div class="card-header-row">
             <h2 class="section-heading" data-i18n="home.media.title">Now listening</h2>
-            <span id="home-media-mode" class="media-mode-pill" data-i18n="home.media.modeMv">MV mode</span>
+            <button
+              id="home-media-mode"
+              class="media-mode-pill"
+              type="button"
+              aria-pressed="false"
+              data-i18n="home.media.dockShow"
+            >
+              Mini player
+            </button>
           </div>
           <div class="yt-stage" id="home-yt-slot"></div>
-          <div class="audio-only-banner" data-i18n="home.media.playHint">
-            Click play to start audio
-          </div>
         </section>
 
         <!-- AniList Snapshot -->
@@ -210,6 +231,8 @@ import { ANILIST_USER, ANILIST_USER_ID, FALLBACK_ACTIVITIES, FALLBACK_STATS } fr
   <!-- Fetch lightweight AniList stats + 5 Newest List Activities (20-min localStorage cache) -->
   <script is:inline define:vars={{ ANILIST_USER, ANILIST_USER_ID, FALLBACK_ACTIVITIES }}>
     (() => {
+      if (window.__moeHomeBound) return;
+      window.__moeHomeBound = true;
       const CACHE_KEY = 'moe_home_anilist_v2';
       const TTL_MS = 15 * 60 * 1000;
       let latestActivities = [...FALLBACK_ACTIVITIES];
@@ -395,16 +418,13 @@ import { ANILIST_USER, ANILIST_USER_ID, FALLBACK_ACTIVITIES, FALLBACK_STATS } fr
         } catch (_) {}
       }
 
-      if (!window.__moeHomeBound) {
-        window.__moeHomeBound = true;
-        document.addEventListener('astro:page-load', () => {
-          if (document.getElementById('activity-list')) loadHomeAniList();
-          if (document.getElementById('badges-row')) loadHomeBadges();
-        });
-        window.addEventListener('moe:langchange', () => {
-          if (document.getElementById('activity-list')) renderActivities(latestActivities);
-        });
-      }
+      document.addEventListener('astro:page-load', () => {
+        if (document.getElementById('activity-list')) loadHomeAniList();
+        if (document.getElementById('badges-row')) loadHomeBadges();
+      });
+      window.addEventListener('moe:langchange', () => {
+        if (document.getElementById('activity-list')) renderActivities(latestActivities);
+      });
       if (document.getElementById('activity-list')) loadHomeAniList();
       if (document.getElementById('badges-row')) loadHomeBadges();
     })();

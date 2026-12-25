@@ -69,7 +69,7 @@ const ALLOWLISTED_ANILIST_QUERY = `query ($userName: String, $userId: Int, $ids:
           seasonYear
           episodes
           title { userPreferred english romaji }
-          coverImage { large color }
+          coverImage { extraLarge large color }
         }
       }
     }
@@ -143,7 +143,7 @@ function transformAniListPayload(json, favIds) {
         return {
           id: e.media.id,
           title: sanitizeCleanText(rawTitle, { singleLine: true }).slice(0, 160),
-          cover: sanitizeHttpsUrl(e.media.coverImage?.large || ''),
+          cover: sanitizeHttpsUrl(e.media.coverImage?.extraLarge || e.media.coverImage?.large || ''),
           year: Number.isInteger(e.media.seasonYear) ? e.media.seasonYear : null,
           episodes: Number.isInteger(e.media.episodes) ? e.media.episodes : null,
           progress: Number.isFinite(Number(e.progress)) ? Math.max(0, Number(e.progress)) : 0,
@@ -151,6 +151,12 @@ function transformAniListPayload(json, favIds) {
           siteUrl: sanitizeHttpsUrl(e.media.siteUrl, `https://anilist.co/anime/${e.media.id}`),
           accent: sanitizeHexColor(e.media.coverImage?.color, '#222227'),
         };
+      })
+      .sort((a, b) => {
+        const scoreA = a.score > 0 ? a.score : 0;
+        const scoreB = b.score > 0 ? b.score : 0;
+        if (scoreB !== scoreA) return scoreB - scoreA;
+        return a.title.localeCompare(b.title, 'en', { sensitivity: 'base' });
       });
 
   const lists = json?.data?.MediaListCollection?.lists || [];

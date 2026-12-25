@@ -9,14 +9,58 @@
   align-items: start;
 }
 
+/* Guestbook Form Card (drynfr-ui: Guestbook focal card with directional rim + subtle top-right screentone/cel) */
 .gb-form-card {
   position: sticky;
+  isolation: isolate;
+  overflow: hidden;
   top: calc(var(--nav-height) + 20px);
   display: flex;
   flex-direction: column;
   gap: 16px;
   padding: 24px;
   min-width: 0;
+  border: 1px solid transparent;
+  background:
+    radial-gradient(85% 65% at 100% 0%, rgb(139 92 246 / 0.16), transparent 58%) padding-box,
+    var(--surface-focal-bg) padding-box,
+    var(--surface-focal-border) border-box;
+  box-shadow: var(--surface-focal-shadow);
+}
+
+.gb-form-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image: radial-gradient(circle, rgb(196 181 253 / 0.085) 1px, transparent 1.25px);
+  background-size: 9px 9px;
+  -webkit-mask-image: radial-gradient(ellipse 68% 42% at 96% 4%, #000 0%, rgb(0 0 0 / 0.4) 44%, transparent 78%);
+  mask-image: radial-gradient(ellipse 68% 42% at 96% 4%, #000 0%, rgb(0 0 0 / 0.4) 44%, transparent 78%);
+}
+
+.gb-form-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    212deg,
+    rgb(196 181 253 / 0.08) 0%,
+    rgb(196 181 253 / 0.08) 14%,
+    rgb(255 255 255 / 0.028) 14.2%,
+    rgb(255 255 255 / 0.028) 27%,
+    transparent 27.2%
+  );
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, transparent 45%);
+  mask-image: linear-gradient(to bottom, #000 0%, transparent 45%);
+}
+
+.gb-form-card > * {
+  position: relative;
+  z-index: 2;
 }
 
 .gb-title {
@@ -24,6 +68,7 @@
   font-family: var(--font-display);
   font-size: 1.65rem;
   font-weight: 700;
+  letter-spacing: -0.02em;
   line-height: 1.15;
 }
 
@@ -94,8 +139,14 @@
 }
 
 .gb-wall-count {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #131318;
+  border: 1px solid rgb(255 255 255 / 0.1);
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.45);
   font-family: var(--font-mono);
-  font-size: 0.78rem;
+  font-size: 0.76rem;
+  font-variant-numeric: tabular-nums;
   color: var(--text-secondary);
 }
 
@@ -105,14 +156,43 @@
   gap: 12px;
 }
 
+/* Raised tier entry card matching global bento-card & anime-card */
 .gb-entry {
   padding: 16px 18px;
   border-radius: var(--radius-lg);
-  background: var(--bg-surface);
-  border: 1px solid var(--border-default);
+  border: 1px solid transparent;
+  background:
+    radial-gradient(90% 60% at 100% 0%, rgb(255 255 255 / 0.04), transparent 55%) padding-box,
+    var(--surface-raised-bg) padding-box,
+    var(--surface-raised-border) border-box;
+  box-shadow: var(--surface-raised-shadow);
   display: flex;
   flex-direction: column;
   gap: 6px;
+  transition:
+    translate var(--dur-moe, 0.75s) var(--ease-moe, cubic-bezier(0.75, 0.2, 0.5, 1)),
+    box-shadow var(--dur-moe, 0.75s) var(--ease-moe, cubic-bezier(0.75, 0.2, 0.5, 1));
+}
+
+.gb-entry:hover {
+  translate: 0 -1px;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.12),
+    0 6px 16px -8px rgb(0 0 0 / 0.55);
+}
+
+@media (forced-colors: active) {
+  .gb-form-card,
+  .gb-entry,
+  .gb-wall-count {
+    border-color: CanvasText;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gb-entry:hover {
+    translate: none;
+  }
 }
 
 .gb-entry-top {
@@ -157,7 +237,8 @@
   }
 
   .gb-form-card {
-    position: static;
+    position: relative;
+    top: auto;
     padding: 18px;
   }
 
